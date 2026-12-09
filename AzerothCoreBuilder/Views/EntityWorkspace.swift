@@ -67,7 +67,7 @@ final class EntityListModel {
         }
     }
 
-    private var whereClause: String {
+    var whereClause: String {
         var parts: [String] = []
         let pk = SQL.ident(def.primaryKey), name = SQL.ident(def.nameColumn)
         let q = query.trimmingCharacters(in: .whitespaces)

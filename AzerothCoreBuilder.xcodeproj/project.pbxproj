@@ -16,6 +16,7 @@
 		23D16A4C4D613A672D918C41 /* EntityWorkspace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 396B284C7EDEB2B8A2F77B11 /* EntityWorkspace.swift */; };
 		252C2A3758FCC8D18651DAC2 /* SQLValue.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDA21EA5A672737EF0AEAC9C /* SQLValue.swift */; };
 		368052D96C7BE6883C1A6A7C /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D956EA84A1BF0DCB2B46EEE4 /* AppModel.swift */; };
+		3FE47DC6C00EF4D41E27B9B5 /* BulkEditSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00F88F37D0AE328E53DDFB2 /* BulkEditSheet.swift */; };
 		430F020A97C9409A4A44FF1D /* FieldEditors.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CC1128AEC55CF42CEF7EBA2 /* FieldEditors.swift */; };
 		4440B1905854FAC048F4275D /* M2Model.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0B73C05FE6A3C3F920D3872 /* M2Model.swift */; };
 		475EB3E83BAA714381001D7C /* SmartGenerated.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9342C8135BB1D1EDDAC5B1A6 /* SmartGenerated.swift */; };
@@ -119,6 +120,7 @@
 		C4678976E035856510D88C96 /* PathsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PathsView.swift; sourceTree = "<group>"; };
 		C80B93E791949E57AB567EFF /* SpawnsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpawnsView.swift; sourceTree = "<group>"; };
 		CDA21EA5A672737EF0AEAC9C /* SQLValue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SQLValue.swift; sourceTree = "<group>"; };
+		D00F88F37D0AE328E53DDFB2 /* BulkEditSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BulkEditSheet.swift; sourceTree = "<group>"; };
 		D265DCC2DEBA821DC8C227DF /* HealthCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthCheck.swift; sourceTree = "<group>"; };
 		D52C008B228397D1438B30E8 /* AzerothCoreBuilder.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AzerothCoreBuilder.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D576B567E34BDF1B02E324A5 /* RecordEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordEditorView.swift; sourceTree = "<group>"; };
@@ -135,6 +137,7 @@
 		1ACE370CC86E546634B35A48 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				D00F88F37D0AE328E53DDFB2 /* BulkEditSheet.swift */,
 				532D3A4F655776786E8D1D81 /* ConnectView.swift */,
 				396B284C7EDEB2B8A2F77B11 /* EntityWorkspace.swift */,
 				1F6C96468F2ADB5D81DFDE34 /* HealthCheckView.swift */,
@@ -352,6 +355,7 @@
 				A298534B2283E09D8B60E870 /* ADTFile.swift in Sources */,
 				368052D96C7BE6883C1A6A7C /* AppModel.swift in Sources */,
 				BA50533C7E0C415C850A937A /* AzerothCoreBuilderApp.swift in Sources */,
+				3FE47DC6C00EF4D41E27B9B5 /* BulkEditSheet.swift in Sources */,
 				476FAF2E32F6D1E925BB8BC0 /* ConnectView.swift in Sources */,
 				8248819F9A2F51F32DE5A46C /* DBCReader.swift in Sources */,
 				5A784F7111D85F726A222886 /* Definitions.swift in Sources */,

@@ -97,6 +97,7 @@ struct ActiveFilter: Equatable {
 struct FilterBar: View {
     @Environment(AppModel.self) private var app
     @Bindable var list: EntityListModel
+    @State private var showBulk = false
 
     var body: some View {
         FlowLayout(spacing: 5, lineSpacing: 5) {
@@ -107,8 +108,13 @@ struct FilterBar: View {
                 Button("Clear") { list.active = [:]; list.scheduleReload(immediate: true) }
                     .buttonStyle(.borderless).font(.caption).foregroundStyle(Wow.goldSoft)
             }
+            Button { showBulk = true } label: { Label("Bulk Edit…", systemImage: "slider.horizontal.below.square.and.square.filled") }
+                .buttonStyle(.borderless).font(.caption).foregroundStyle(Wow.goldSoft)
+                .disabled(list.rows.isEmpty)
+                .help("Change one field on every \(list.def.kind.singular.lowercased()) matching the current search and filters")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .sheet(isPresented: $showBulk) { BulkEditSheet(list: list) }
     }
 }
 
