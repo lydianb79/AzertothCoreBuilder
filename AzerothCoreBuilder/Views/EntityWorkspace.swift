@@ -164,6 +164,7 @@ struct EntityWorkspace: View {
     @State private var pendingSelection: Int64?
     @State private var showUnsavedAlert = false
     @AppStorage("layout.showList") private var showList = true
+    @State private var showWizard = false
 
     var body: some View {
         HSplitView {
@@ -201,9 +202,17 @@ struct EntityWorkspace: View {
                     .help("Show or hide the \(kind.title.lowercased()) list (⌥⌘L) — more room for the editor")
             }
             ToolbarItem(placement: .navigation) {
-                Button { createNew() } label: { Label("New \(kind.singular)", systemImage: "plus") }
-                    .keyboardShortcut("n", modifiers: .command)
-                    .help("Create a new \(kind.singular.lowercased()) with the next free custom ID (⌘N)")
+                Menu {
+                    Button("Blank \(kind.singular)") { createNew() }
+                        .keyboardShortcut("n", modifiers: .command)
+                    if kind != .gameObject {
+                        Button("Guided \(kind.singular)…") { showWizard = true }
+                            .keyboardShortcut("n", modifiers: [.command, .shift])
+                    }
+                } label: { Label("New \(kind.singular)", systemImage: "plus") } primaryAction: {
+                    if kind == .gameObject { createNew() } else { showWizard = true }
+                }
+                .help("New \(kind.singular.lowercased()): click for the guided wizard, or choose Blank (⌘N)")
             }
         }
         .task(id: kind) {
@@ -217,6 +226,9 @@ struct EntityWorkspace: View {
             Task { await select(new) }
         }
         .onChange(of: app.listRevision) { Task { await list?.reload() } }
+        .sheet(isPresented: $showWizard) {
+            NewRecordWizard(kind: kind) { fill in createNew(fill: fill) }
+        }
         .confirmationDialog("Save changes to \(editor?.displayName ?? "")?", isPresented: $showUnsavedAlert, titleVisibility: .visible) {
             Button("Save") {
                 Task {
@@ -260,7 +272,7 @@ struct EntityWorkspace: View {
         editor = m
     }
 
-    private func createNew() {
+    private func createNew(fill: WizardFill? = nil) {
         Task {
             guard let db = app.db else { return }
             if let editor, editor.isDirty {
@@ -271,6 +283,7 @@ struct EntityWorkspace: View {
             let next = (try? await db.nextFreeID(table: kind.definition.table, column: kind.definition.primaryKey, minimum: start)) ?? start
             let m = RecordEditorModel(def: kind.definition, app: app, recordID: next, isNew: true)
             await m.load()
+            fill?(m)
             editor = m
         }
     }
