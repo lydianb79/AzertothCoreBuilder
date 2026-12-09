@@ -42,6 +42,11 @@ final class RecordEditorModel: Identifiable {
     /// Set when the model was built by `duplicate`, so `load()` keeps the copied values.
     private var prepared = false
 
+    var undoStack: [EditorSnapshot] = []
+    var redoStack: [EditorSnapshot] = []
+    @ObservationIgnored var undoKey: String?
+    @ObservationIgnored var undoTime = Date.distantPast
+
     /// Increases after every successful save (views that show database state refresh on it).
     var saveCount = 0
 
@@ -77,7 +82,9 @@ final class RecordEditorModel: Identifiable {
 
     func binding(_ name: String) -> Binding<SQLValue> {
         Binding(get: { self.value(name) }, set: { newValue in
-            if let c = self.column(name) { self.values[c] = newValue }
+            guard let c = self.column(name), self.values[c] != newValue else { return }
+            self.checkpoint("v:\(c)")
+            self.values[c] = newValue
         })
     }
 
@@ -86,7 +93,8 @@ final class RecordEditorModel: Identifiable {
             guard let e = self.extensions[table], let c = e.schema.resolve(name) else { return .null }
             return e.values[c] ?? .null
         }, set: { newValue in
-            guard let c = self.extensions[table]?.schema.resolve(name) else { return }
+            guard let c = self.extensions[table]?.schema.resolve(name), self.extensions[table]?.values[c] != newValue else { return }
+            self.checkpoint("e:\(table).\(c)")
             self.extensions[table]?.values[c] = newValue
         })
     }
@@ -252,6 +260,7 @@ final class RecordEditorModel: Identifiable {
 
     func addRelatedRow(_ spec: RelatedSpec, prefill: [String: SQLValue] = [:]) {
         guard var state = related[spec.id] else { return }
+        checkpoint(nil)
         var row = state.schema.blankRow
         let fk = state.schema.resolve(spec.foreignKey) ?? spec.foreignKey
         row[fk] = .integer(relatedKey(for: spec))
@@ -282,6 +291,7 @@ final class RecordEditorModel: Identifiable {
     }
 
     func removeRelatedRows(_ spec: RelatedSpec, ids: Set<UUID>) {
+        checkpoint(nil)
         related[spec.id]?.rows.removeAll { ids.contains($0.id) }
     }
 
@@ -292,7 +302,8 @@ final class RecordEditorModel: Identifiable {
             return r.values[c] ?? .null
         }, set: { newValue in
             guard let s = self.related[spec.id], let c = s.schema.resolve(column),
-                  let i = s.rows.firstIndex(where: { $0.id == row }) else { return }
+                  let i = s.rows.firstIndex(where: { $0.id == row }), s.rows[i].values[c] != newValue else { return }
+            self.checkpoint("r:\(spec.id).\(row).\(c)")
             self.related[spec.id]!.rows[i].values[c] = newValue
         })
     }
@@ -426,6 +437,7 @@ final class RecordEditorModel: Identifiable {
     }
 
     func revert() {
+        checkpoint(nil)
         values = original
         for (k, var e) in extensions { e.values = e.original; extensions[k] = e }
         for (k, var r) in related { r.rows = r.original.map { RelatedRow(values: $0) }; related[k] = r }
@@ -646,6 +658,7 @@ extension RecordEditorModel {
     }
 
     func revertAllToStock() {
+        checkpoint(nil)
         for ch in stockChanges { revertToStock(column: ch.column) }
         for ext in def.extensions { for ch in extensionStockChanges(ext.table) { revertExtensionToStock(ext.table, column: ch.column) } }
         for spec in def.related where stock?.related[spec.id] != nil { revertRelatedToStock(spec) }
@@ -682,5 +695,55 @@ extension RecordEditorModel {
     var firstCreatureDisplay: Int64 {
         if let d = related["models"]?.rows.compactMap({ $0.values["CreatureDisplayID"]?.int }).first(where: { $0 > 0 }) { return d }
         return (1...4).compactMap { value("modelid\($0)").int }.first { $0 > 0 } ?? 0
+    }
+}
+
+
+// MARK: - Undo / redo
+
+/// Everything the user can change in the editor (sub-editors like SmartAI keep their own state).
+struct EditorSnapshot {
+    var values: [String: SQLValue]
+    var extensions: [String: [String: SQLValue]]
+    var related: [String: [RelatedRow]]
+}
+
+extension RecordEditorModel {
+    func snapshot() -> EditorSnapshot {
+        EditorSnapshot(values: values, extensions: extensions.mapValues(\.values), related: related.mapValues(\.rows))
+    }
+
+    func restore(_ s: EditorSnapshot) {
+        values = s.values
+        for (t, v) in s.extensions { extensions[t]?.values = v }
+        for (id, rows) in s.related { related[id]?.rows = rows }
+    }
+
+    /// Records the state before a change. Changes to the same field in quick succession (typing) form one step.
+    func checkpoint(_ key: String?) {
+        let now = Date()
+        if let key, key == undoKey, now.timeIntervalSince(undoTime) < 1.5 { undoTime = now; return }
+        undoStack.append(snapshot())
+        if undoStack.count > 200 { undoStack.removeFirst() }
+        redoStack = []
+        undoKey = key
+        undoTime = now
+    }
+
+    var canUndo: Bool { !undoStack.isEmpty }
+    var canRedo: Bool { !redoStack.isEmpty }
+
+    func undo() {
+        guard let s = undoStack.popLast() else { return }
+        redoStack.append(snapshot())
+        restore(s)
+        undoKey = nil
+    }
+
+    func redo() {
+        guard let s = redoStack.popLast() else { return }
+        undoStack.append(snapshot())
+        restore(s)
+        undoKey = nil
     }
 }

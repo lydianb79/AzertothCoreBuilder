@@ -69,7 +69,8 @@ struct RecordEditorView: View {
         } message: {
             Text("This removes the template\(model.def.extensions.isEmpty ? "" : ", its addon rows") and owned rows (models, vendor items, quest relations)\(spawnCount > 0 ? " and all \(spawnCount) world spawns" : ""). The SQL is recorded in the Change Log.")
         }
-        .onChange(of: model.id) { if !isAvailable(tab) { tab = .properties } }
+        .onChange(of: model.id) { if !isAvailable(tab) { tab = .properties }; app.activeEditor = model }
+        .onAppear { app.activeEditor = model }
     }
 
     /// Tabs with their own side-by-side panes need the room — the preview only shows where it helps.
@@ -239,6 +240,12 @@ struct RecordEditorView: View {
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
+            Button { model.undo() } label: { Label("Undo", systemImage: "arrow.uturn.backward.circle") }
+                .disabled(!model.canUndo)
+                .help("Undo the last change (⌘Z)")
+            Button { model.redo() } label: { Label("Redo", systemImage: "arrow.uturn.forward.circle") }
+                .disabled(!model.canRedo)
+                .help("Redo (⇧⌘Z)")
             Button {
                 model.revert()
             } label: { Label("Revert", systemImage: "arrow.uturn.backward") }

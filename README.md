@@ -53,6 +53,15 @@ World DB `acore_world`, characters DB `acore_characters`. Passwords are saved wi
   - In the editor, changed fields get an orange dot with the stock value in the tooltip (right-click → revert). The header shows "N changed vs stock", and the **Stock Diff** tab lists the field and related-table differences (loot, vendor, …) with per-item revert, *Revert All to Stock* and *Copy Restore SQL*.
   - Works with both the current `creature.id` and the older `creature.id1/id2/id3` spawn schema.
 - **3D placement** (Spawns tab → *Place in 3D…*, needs the client): the spot in 3D with the terrain (textured with the minimap), buildings, trees and props from the client's map files, and the creatures and objects already spawned there. Click the ground or a building floor to place, turn with Q/E or the slider, nudge the height, then *Apply Position* and save. Invisible trigger NPCs, collision helpers and holiday-only spawns are hidden (holiday decorations can be switched on). Heights match the server: under 180 existing creature spawns in Goldshire, Stormwind and Ironforge the clicked surface is within 0.08 yards (median).
+- **More 3D**: *Add in 3D…* places several new spawns by clicking; the waypoint editor has a **2D map / 3D** switch (points sit on the real ground or building floors); the ground is painted with the game's own terrain textures, with water, lava and slime.
+- **Teleport** (needs SOAP): moves one of your characters to a spawn or a 3D spot — via a teleport entry named "ACBuilder" in `game_tele` and `.tele name`, so it also works for offline characters.
+- **World Check** (Tools): finds spawns under the ground or floating, stacked spawns, spawns of missing templates, loot/vendor rows for missing items, quests nobody can start or finish, SmartAI without scripts, missing dialogs and creatures without a model — for your custom content or everything — with one-click fixes (SQL shown first, recorded in the Change Log).
+- **Visual pickers**: every Display ID field has *Browse…* — a searchable gallery of all creature and object models (rendered) or item icons.
+- **Quest Chain** tab: the quests before and after a quest as a graph, with givers and turn-ins; edit the links in place.
+- **Bulk Edit…** (above every list): set, add, change by % or switch flags for every record matching the search and filters, with a before/after preview; stock records only when ticked.
+- **Quick search ⌘K**: jump to any creature, item, quest, object or page.
+- **Guided wizards** (the + button; Blank is ⌘N) for NPCs (role, level, faction, model), items (type, quality, item level — stats and prices worked out) and quests (giver, objective, texts, rewards).
+- **Undo / Redo** (⌘Z / ⇧⌘Z) in the record editor, including table rows; typing in a field is one step.
 - Optional **server maps folder** (`docker cp ac-worldserver:/azerothcore/env/dist/data/maps ~/Documents/AzerothCore-Maps`): new and dragged waypoints/spawns follow the **ground height** outdoors, using the same math as the server. Inside buildings and caves (e.g. Ironforge) the existing height is kept, because the terrain there is the mountain above.
 - Optional **DBC folder**: shows spell, zone, map and faction names. Copy it out of Docker with
   `docker cp ac-worldserver:/azerothcore/env/dist/data/dbc ~/Documents/AzerothCore-DBC`.
@@ -69,7 +78,6 @@ Use an account with GM level 3.
 
 ## Ideas for next steps
 
-- **Bulk edit**: change one field across a filtered set of records.
 
 ## Updating the SmartAI tables
 

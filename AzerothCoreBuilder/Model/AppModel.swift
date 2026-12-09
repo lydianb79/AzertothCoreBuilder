@@ -126,6 +126,8 @@ final class AppModel {
     var selection: [EntityKind: Int64] = [:]
     /// Incremented to ask lists to reload (after save/delete).
     var listRevision = 0
+    /// The record editor in front (receives Undo / Redo)
+    @ObservationIgnored weak var activeEditor: RecordEditorModel?
     /// ⌘K quick search sheet
     var showQuickSearch = false
 

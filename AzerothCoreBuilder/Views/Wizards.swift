@@ -61,7 +61,7 @@ private struct WizardFrame<Content: View>: View {
     }
 }
 
-private func label(_ t: String) -> some View {
+@MainActor private func label(_ t: String) -> some View {
     Text(t).foregroundStyle(Wow.muted).frame(minWidth: 120, alignment: .trailing).gridColumnAlignment(.trailing)
 }
 

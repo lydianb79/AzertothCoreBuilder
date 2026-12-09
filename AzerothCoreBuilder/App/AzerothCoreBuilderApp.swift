@@ -16,6 +16,20 @@ struct AzerothCoreBuilderApp: App {
         .defaultSize(width: 1440, height: 880)
         .commands {
             CommandGroup(replacing: .newItem) {}
+            // Undo/Redo go to the record editor when one is in front; elsewhere (text in sheets, the SQL
+            // console) they are passed on to the normal text undo.
+            CommandGroup(replacing: .undoRedo) {
+                Button("Undo") {
+                    if let e = app.activeEditor, e.canUndo, NSApp.keyWindow === NSApp.mainWindow { e.undo() }
+                    else { NSApp.sendAction(Selector(("undo:")), to: nil, from: nil) }
+                }
+                .keyboardShortcut("z", modifiers: .command)
+                Button("Redo") {
+                    if let e = app.activeEditor, e.canRedo, NSApp.keyWindow === NSApp.mainWindow { e.redo() }
+                    else { NSApp.sendAction(Selector(("redo:")), to: nil, from: nil) }
+                }
+                .keyboardShortcut("z", modifiers: [.command, .shift])
+            }
             CommandMenu("Database") {
                 Button("Quick Search…") { app.showQuickSearch = true }
                     .keyboardShortcut("k", modifiers: .command)
