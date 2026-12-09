@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		08770D7D283FD5F3C0AB8302 /* World3DView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95D4984060B6A79BF6A2963D /* World3DView.swift */; };
 		13DA036519832D4024A61947 /* WorldMapData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BC393B3B083ABA40413A5A3 /* WorldMapData.swift */; };
 		1EDB2C00261BB31BE8BB34E8 /* SmartMeta.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0990C90EBA12AE1194F8306 /* SmartMeta.swift */; };
 		2225377965DC91A75C6FF05F /* RecordEditorModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3A7C35CD4E65630104CF7F7 /* RecordEditorModel.swift */; };
@@ -34,6 +35,7 @@
 		8DF1AF5512D42C2C374833FE /* ModelScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 175FA76A5DFDEC2B4EBE34F8 /* ModelScene.swift */; };
 		9148E4E84517A55870343072 /* RelatedGridView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B69575E54D6C11403A60500 /* RelatedGridView.swift */; };
 		92E55990C7D57991AE4C70A5 /* M2Animation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C9520AA9554686DC9906CED /* M2Animation.swift */; };
+		9333F22A0F741E62FA2E8029 /* TeleportButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E3E3CDB37EF096A03DE7A42 /* TeleportButton.swift */; };
 		95120D313BE0C95BBABF8B69 /* FieldSpec.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFBCD6BC50DF6D054DF89255 /* FieldSpec.swift */; };
 		99C8DC4F66F824F927691433 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F11E15BFB9BA377D15B9E45 /* SettingsView.swift */; };
 		A298534B2283E09D8B60E870 /* ADTFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 038DCA54EC2B352A67CE5B82 /* ADTFile.swift */; };
@@ -70,6 +72,7 @@
 		15EF027ED5B9533EC6E6DC39 /* PreviewPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewPanel.swift; sourceTree = "<group>"; };
 		175FA76A5DFDEC2B4EBE34F8 /* ModelScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelScene.swift; sourceTree = "<group>"; };
 		1936B4EAAD761791F8BD0E3C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		1E3E3CDB37EF096A03DE7A42 /* TeleportButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeleportButton.swift; sourceTree = "<group>"; };
 		21D3FB66DCF6E3558F5E4FEF /* Services.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Services.swift; sourceTree = "<group>"; };
 		25FC9A91F0E799139E9524E9 /* MapViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapViews.swift; sourceTree = "<group>"; };
 		2BC393B3B083ABA40413A5A3 /* WorldMapData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldMapData.swift; sourceTree = "<group>"; };
@@ -91,6 +94,7 @@
 		8B69575E54D6C11403A60500 /* RelatedGridView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelatedGridView.swift; sourceTree = "<group>"; };
 		9342C8135BB1D1EDDAC5B1A6 /* SmartGenerated.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartGenerated.swift; sourceTree = "<group>"; };
 		94C2B713AECBD7D141FDE981 /* WorldScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldScene.swift; sourceTree = "<group>"; };
+		95D4984060B6A79BF6A2963D /* World3DView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = World3DView.swift; sourceTree = "<group>"; };
 		980CF2BD7E7A410F14C6934D /* SmartScriptModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartScriptModel.swift; sourceTree = "<group>"; };
 		98A1110CEEA4BA27E70068BF /* WorldDatabase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldDatabase.swift; sourceTree = "<group>"; };
 		9A6AEE674D3D11CD736CDDF5 /* WMOModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WMOModel.swift; sourceTree = "<group>"; };
@@ -255,7 +259,9 @@
 				25FC9A91F0E799139E9524E9 /* MapViews.swift */,
 				3076FAEB62A9A3A87F23FCA2 /* ModelPreviewView.swift */,
 				175FA76A5DFDEC2B4EBE34F8 /* ModelScene.swift */,
+				1E3E3CDB37EF096A03DE7A42 /* TeleportButton.swift */,
 				894CEC6DB01EB1589FF6DE70 /* Theme.swift */,
+				95D4984060B6A79BF6A2963D /* World3DView.swift */,
 				762EAC678315C6642D407595 /* WowTheme.swift */,
 			);
 			path = Components;
@@ -371,12 +377,14 @@
 				4B072924D9E2080BEA0C9638 /* StockDiffTab.swift in Sources */,
 				ADBB78AC8F85E90C75D34B73 /* StockDiffView.swift in Sources */,
 				B05B53F0286C6DFD72E57F8C /* StockReference.swift in Sources */,
+				9333F22A0F741E62FA2E8029 /* TeleportButton.swift in Sources */,
 				776E84E6AE0DCF787003B889 /* Theme.swift in Sources */,
 				B003BA830A68909AA0B0E564 /* ToolViews.swift in Sources */,
 				C701C019B545D61661609B26 /* TrainerView.swift in Sources */,
 				BE1320102B45F27EE73C5C46 /* WMOModel.swift in Sources */,
 				EBCA4DD8399F1DDDE0A66F88 /* WaypointEditorView.swift in Sources */,
 				EA1EE17F1F8F6B29E90FD569 /* WaypointModel.swift in Sources */,
+				08770D7D283FD5F3C0AB8302 /* World3DView.swift in Sources */,
 				B3E19ADF2CD04FFE53CC5737 /* WorldDatabase.swift in Sources */,
 				13DA036519832D4024A61947 /* WorldMapData.swift in Sources */,
 				D1C2C4DD8C29469FBEC6A630 /* WorldScene.swift in Sources */,

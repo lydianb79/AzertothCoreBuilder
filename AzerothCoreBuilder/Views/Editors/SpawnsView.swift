@@ -275,13 +275,24 @@ struct SpawnsView: View {
             selection = m.rows.first?.id
         }
         .sheet(item: $placement) { req in
-            PlacementView(request: req) { x, y, z, o in
-                guard let m = model, let id = req.row else { return }
-                m.binding(id, "position_x").wrappedValue = .double(x)
-                m.binding(id, "position_y").wrappedValue = .double(y)
-                m.binding(id, "position_z").wrappedValue = .double(z)
-                m.binding(id, "orientation").wrappedValue = .double(o)
-                app.show(.info, "Position set — save the spawns to apply it")
+            PlacementView(request: req) { spots in
+                guard let m = model else { return }
+                if req.mode == .move, let id = req.row, let p = spots.first {
+                    m.binding(id, "position_x").wrappedValue = .double(p.x)
+                    m.binding(id, "position_y").wrappedValue = .double(p.y)
+                    m.binding(id, "position_z").wrappedValue = .double(p.z)
+                    m.binding(id, "orientation").wrappedValue = .double(p.o)
+                    app.show(.info, "Position set — save the spawns to apply it")
+                } else {
+                    Task {
+                        var last: UUID?
+                        for p in spots {
+                            last = await m.add(at: WorldLocation(map: req.map, x: p.x, y: p.y, z: p.z, o: p.o))
+                        }
+                        if let last { selection = last }
+                        app.show(.info, "\(spots.count) spawn\(spots.count == 1 ? "" : "s") added — save the spawns to apply")
+                    }
+                }
             }
         }
         .sheet(item: $pathRequest) { req in
@@ -305,6 +316,9 @@ struct SpawnsView: View {
                 if m.isDirty { Badge(text: "UNSAVED", color: .orange) }
                 Spacer()
                 Button { showPlacement = true } label: { Label("Place…", systemImage: "plus") }
+                Button { add3D(m) } label: { Label("Add in 3D…", systemImage: "cube.transparent") }
+                    .disabled(app.models == nil || m.rows.isEmpty)
+                    .help(app.models == nil ? "Add your WoW client in Settings → Client Data" : (m.rows.isEmpty ? "Place the first spawn with Place…, then add more in 3D" : "Click in the 3D world to add several spawns"))
                 Button {
                     Task { await m.save() }
                 } label: { Label("Save Spawns", systemImage: "square.and.arrow.down") }
@@ -363,6 +377,10 @@ struct SpawnsView: View {
                             .buttonStyle(WowButtonStyle())
                             .disabled(app.models == nil || app.minimap == nil)
                             .help(app.models == nil ? "Add your WoW client in Settings → Client Data to place in 3D" : "See the spot with terrain, buildings and nearby spawns, and place by clicking")
+                        if let r = m.rows.first(where: { $0.id == id }) {
+                            TeleportButton(map: r.values["map"]?.int ?? 0, x: r.values["position_x"]?.double ?? 0, y: r.values["position_y"]?.double ?? 0,
+                                           z: r.values["position_z"]?.double ?? 0, o: r.values["orientation"]?.double ?? 0)
+                        }
                         Button { copyGo(m, id) } label: { Label("Copy .go", systemImage: "location.north.line") }
                             .help("Copy a .go xyz command to teleport to this spawn in game")
                         Button { Task { if let n = await m.duplicate(id) { selection = n } } } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
@@ -382,6 +400,14 @@ struct SpawnsView: View {
         } else {
             EmptyStateView(symbol: "cursorarrow.click", title: "No spawn selected", message: "Select a spawn to edit its position and respawn settings.")
         }
+    }
+
+    /// Add several new spawns by clicking in 3D, starting where the selected (or first) spawn is.
+    private func add3D(_ m: SpawnListModel) {
+        guard let r = m.rows.first(where: { $0.id == selection }) ?? m.rows.first else { return }
+        func d(_ c: String) -> Double { r.values[m.schema?.resolve(c) ?? c]?.double ?? 0 }
+        placement = PlacementRequest(kind: m.table == "gameobject" ? .gameObject : .creature, mode: .add, entry: entry, title: entryName,
+                                     map: r.values["map"]?.int ?? 0, x: d("position_x"), y: d("position_y"), z: d("position_z"), o: d("orientation"))
     }
 
     private func open3D(_ m: SpawnListModel, _ id: UUID) {

@@ -30,6 +30,8 @@ final class WorldSceneBuilder: @unchecked Sendable {
     static let groundMask = 1 << 1
     static let spawnMask = 1 << 2
     static let ghostMask = 1 << 3
+    /// Water: drawn, but clicks go through it to the ground below
+    static let waterMask = 1 << 4
 
     let library: ModelLibrary
     let minimap: MinimapStore
@@ -125,64 +127,153 @@ final class WorldSceneBuilder: @unchecked Sendable {
 
     // MARK: Terrain
 
+    /// Blends up to three more ground textures over the base one using the chunk's alpha mask.
+    static let splat: [SCNShaderModifierEntryPoint: String] = [.surface: """
+    #pragma arguments
+    texture2d<float> layer1;
+    texture2d<float> layer2;
+    texture2d<float> layer3;
+    texture2d<float> alphaMask;
+    #pragma body
+    constexpr sampler rep(filter::linear, mip_filter::linear, address::repeat);
+    constexpr sampler edge(filter::linear, address::clamp_to_edge);
+    float2 t = _surface.diffuseTexcoord;
+    float4 m = alphaMask.sample(edge, t / 8.0);
+    float3 c = _surface.diffuse.rgb;
+    c = mix(c, layer1.sample(rep, t).rgb, m.r);
+    c = mix(c, layer2.sample(rep, t).rgb, m.g);
+    c = mix(c, layer3.sample(rep, t).rgb, m.b);
+    _surface.diffuse = float4(c, 1.0);
+    """]
+
+    private lazy var bigAlpha: Bool = {
+        guard let directory else { return false }
+        return WDTFile.usesBigAlpha(library.chain.read("World\\Maps\\\(directory)\\\(directory).wdt"))
+    }()
+
+    private static let blank: CGImage = {
+        let ctx = CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(),
+                            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        return ctx.makeImage()!
+    }()
+
+    private func property(_ image: CGImage?) -> SCNMaterialProperty {
+        let p = SCNMaterialProperty(contents: image ?? Self.blank)
+        p.wrapS = .repeat; p.wrapT = .repeat
+        p.mipFilter = .linear
+        return p
+    }
+
+    private func alphaImage(_ c: ADTTile.Chunk) -> CGImage? {
+        var px = [UInt8](repeating: 0, count: 64 * 64 * 4)
+        for layer in 1..<min(4, c.layers.count) {
+            let a = c.alphaMap(layer: layer, bigAlpha: bigAlpha)
+            guard a.count == 4096 else { continue }
+            for i in 0..<4096 { px[i * 4 + layer - 1] = a[i] }
+        }
+        for i in 0..<4096 { px[i * 4 + 3] = 255 }
+        guard let provider = CGDataProvider(data: Data(px) as CFData) else { return nil }
+        return CGImage(width: 64, height: 64, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: 256, space: CGColorSpaceCreateDeviceRGB(),
+                       bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue), provider: provider, decode: nil,
+                       shouldInterpolate: true, intent: .defaultIntent)
+    }
+
     private func terrainNode(_ t: ADTTile, col: Int, row: Int, radius: Double, tile T: Double) -> SCNNode? {
         let unit = T / 16 / 8
-        var positions: [SCNVector3] = [], uvs: [CGPoint] = []
-        var normals: [SIMD3<Float>] = []
-        var indices: [UInt32] = []
+        let parent = SCNNode()
+        let minimapImage = minimap.load(map: map, col: col, row: row)
+        let textures = t.textures.map { library.textureImage($0) }
         for c in t.chunks {
             let px = Double(c.position.x), py = Double(c.position.y), pz = Double(c.position.z)
-            // skip chunks far outside the circle
             let mx = px - T / 32, my = py - T / 32
             guard hypot(mx - center.x, my - center.y) <= radius + T / 16 else { continue }
-            let base = UInt32(positions.count)
-            func add(_ wx: Double, _ wy: Double, _ h: Float) {
+            var positions: [SCNVector3] = [], uvs: [CGPoint] = [], mapUVs: [CGPoint] = []
+            var normals = [SIMD3<Float>](repeating: .zero, count: 145)
+            var indices: [UInt32] = []
+            func add(_ r: Double, _ k: Double, _ h: Float) {
+                let wx = px - r * unit, wy = py - k * unit
                 positions.append(scenePoint(x: wx, y: wy, z: pz + Double(h)))
-                uvs.append(CGPoint(x: (32 - wy / T) - Double(col), y: (32 - wx / T) - Double(row)))
-                normals.append(.zero)
+                uvs.append(CGPoint(x: k, y: r))   // 0…8 across the chunk: ground textures repeat 8×
+                mapUVs.append(CGPoint(x: (32 - wy / T) - Double(col), y: (32 - wx / T) - Double(row)))
             }
-            // 9×9 outer then 8×8 inner (interleaved rows of 17 in the file)
-            for r in 0..<9 { for k in 0..<9 { add(px - Double(r) * unit, py - Double(k) * unit, c.heights[r * 17 + k]) } }
-            for r in 0..<8 { for k in 0..<8 { add(px - (Double(r) + 0.5) * unit, py - (Double(k) + 0.5) * unit, c.heights[r * 17 + 9 + k]) } }
+            for r in 0..<9 { for k in 0..<9 { add(Double(r), Double(k), c.heights[r * 17 + k]) } }
+            for r in 0..<8 { for k in 0..<8 { add(Double(r) + 0.5, Double(k) + 0.5, c.heights[r * 17 + 9 + k]) } }
             for r in 0..<8 {
                 for k in 0..<8 {
                     if c.holes != 0, c.holes & (1 << ((r / 2) * 4 + k / 2)) != 0 { continue }   // cave / building entrance
-                    let a = base + UInt32(r * 9 + k), b = a + 1, d = a + 9, e = d + 1
-                    let m = base + 81 + UInt32(r * 8 + k)
+                    let a = UInt32(r * 9 + k), b = a + 1, d = a + 9, e = d + 1
+                    let m = 81 + UInt32(r * 8 + k)
                     indices += [m, b, a, m, e, b, m, d, e, m, a, d]
                 }
             }
+            guard !indices.isEmpty else { continue }
+            for i in stride(from: 0, to: indices.count, by: 3) {
+                let ia = Int(indices[i]), ib = Int(indices[i + 1]), ic = Int(indices[i + 2])
+                func v(_ i: Int) -> SIMD3<Float> { SIMD3(Float(positions[i].x), Float(positions[i].y), Float(positions[i].z)) }
+                var n = simd_cross(v(ib) - v(ia), v(ic) - v(ia))
+                if n.y < 0 { n = -n }
+                normals[ia] += n; normals[ib] += n; normals[ic] += n
+            }
+            let base = c.layers.first.flatMap { $0.texture < textures.count ? textures[$0.texture] : nil }
+            let m = SCNMaterial()
+            m.lightingModel = .lambert
+            m.isDoubleSided = true
+            let useTextures = base != nil
+            if useTextures {
+                m.diffuse.contents = base
+                m.diffuse.wrapS = .repeat; m.diffuse.wrapT = .repeat
+                m.diffuse.mipFilter = .linear
+                if c.layers.count > 1 {
+                    for (i, key) in ["layer1", "layer2", "layer3"].enumerated() {
+                        let l = i + 1 < c.layers.count ? c.layers[i + 1].texture : -1
+                        m.setValue(property(l >= 0 && l < textures.count ? textures[l] : nil), forKey: key)
+                    }
+                    m.setValue(property(alphaImage(c)), forKey: "alphaMask")
+                    m.shaderModifiers = Self.splat
+                }
+            } else if let minimapImage {
+                m.diffuse.contents = minimapImage
+                m.diffuse.wrapS = .clamp; m.diffuse.wrapT = .clamp
+            } else {
+                m.diffuse.contents = NSColor(calibratedRed: 0.32, green: 0.38, blue: 0.22, alpha: 1)
+            }
+            let geo = SCNGeometry(sources: [SCNGeometrySource(vertices: positions),
+                                            SCNGeometrySource(normals: normals.map { let v = simd_normalize($0 == .zero ? SIMD3(0, 1, 0) : $0); return SCNVector3(v.x, v.y, v.z) }),
+                                            SCNGeometrySource(textureCoordinates: useTextures ? uvs : mapUVs)],
+                                  elements: [SCNGeometryElement(indices: indices, primitiveType: .triangles)])
+            geo.materials = [m]
+            let node = SCNNode(geometry: geo)
+            node.categoryBitMask = Self.groundMask
+            node.name = "terrain"
+            parent.addChildNode(node)
         }
-        guard !indices.isEmpty else { return nil }
-        // Smooth normals from the triangles
-        for i in stride(from: 0, to: indices.count, by: 3) {
-            let ia = Int(indices[i]), ib = Int(indices[i + 1]), ic = Int(indices[i + 2])
-            let a = SIMD3<Float>(Float(positions[ia].x), Float(positions[ia].y), Float(positions[ia].z))
-            let b = SIMD3<Float>(Float(positions[ib].x), Float(positions[ib].y), Float(positions[ib].z))
-            let c = SIMD3<Float>(Float(positions[ic].x), Float(positions[ic].y), Float(positions[ic].z))
-            var n = simd_cross(b - a, c - a)
-            if n.y < 0 { n = -n }
-            normals[ia] += n; normals[ib] += n; normals[ic] += n
+        // Water, lava, slime
+        for l in t.liquids {
+            let ix = l.chunk % 16, iy = l.chunk / 16
+            let origin = WorldGrid.tileOrigin(col: col, row: row)
+            let x0 = origin.x - Double(iy) * T / 16 - Double(l.y) * unit, y0 = origin.y - Double(ix) * T / 16 - Double(l.x) * unit
+            let x1 = x0 - Double(l.height) * unit, y1 = y0 - Double(l.width) * unit
+            guard hypot((x0 + x1) / 2 - center.x, (y0 + y1) / 2 - center.y) <= radius + 40 else { continue }
+            let h = Double(max(l.minHeight, l.maxHeight))
+            let pts = [scenePoint(x: x0, y: y0, z: h), scenePoint(x: x0, y: y1, z: h), scenePoint(x: x1, y: y1, z: h), scenePoint(x: x1, y: y0, z: h)]
+            let geo = SCNGeometry(sources: [SCNGeometrySource(vertices: pts)],
+                                  elements: [SCNGeometryElement(indices: [UInt16(0), 1, 2, 0, 2, 3], primitiveType: .triangles)])
+            let m = SCNMaterial()
+            switch l.type {
+            case 3, 7, 11, 19: m.diffuse.contents = NSColor(calibratedRed: 1, green: 0.42, blue: 0.08, alpha: 0.9); m.lightingModel = .constant
+            case 4, 8, 12, 20: m.diffuse.contents = NSColor(calibratedRed: 0.35, green: 0.75, blue: 0.2, alpha: 0.75); m.lightingModel = .constant
+            default: m.diffuse.contents = NSColor(calibratedRed: 0.08, green: 0.30, blue: 0.52, alpha: 0.72); m.lightingModel = .constant
+            }
+            m.isDoubleSided = true
+            m.writesToDepthBuffer = false
+            m.blendMode = .alpha
+            geo.materials = [m]
+            let n = SCNNode(geometry: geo)
+            n.renderingOrder = 10
+            n.categoryBitMask = Self.waterMask   // not in the click masks: clicks reach the ground below
+            parent.addChildNode(n)
         }
-        let geo = SCNGeometry(sources: [SCNGeometrySource(vertices: positions),
-                                        SCNGeometrySource(normals: normals.map { let v = simd_normalize($0 == .zero ? SIMD3(0, 1, 0) : $0); return SCNVector3(v.x, v.y, v.z) }),
-                                        SCNGeometrySource(textureCoordinates: uvs)],
-                              elements: [SCNGeometryElement(indices: indices, primitiveType: .triangles)])
-        let m = SCNMaterial()
-        if let img = minimap.load(map: map, col: col, row: row) {
-            m.diffuse.contents = img
-        } else {
-            m.diffuse.contents = NSColor(calibratedRed: 0.32, green: 0.38, blue: 0.22, alpha: 1)
-        }
-        m.diffuse.wrapS = .clamp; m.diffuse.wrapT = .clamp
-        m.diffuse.mipFilter = .linear
-        m.lightingModel = .lambert
-        m.isDoubleSided = true
-        geo.materials = [m]
-        let node = SCNNode(geometry: geo)
-        node.categoryBitMask = Self.groundMask
-        node.name = "terrain"
-        return node
+        return parent.childNodes.isEmpty ? nil : parent
     }
 
     // MARK: Models

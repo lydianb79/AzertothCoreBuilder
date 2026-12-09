@@ -194,6 +194,9 @@ final class ModelLibrary: @unchecked Sendable {
 
     // MARK: Public
 
+    /// A texture by path (ground textures), cached.
+    func textureImage(_ path: String) -> CGImage? { texture(path) }
+
     /// A static model by file path — the buildings (.wmo) and doodads (.m2) placed on the map.
     func worldModel(path: String, maxGroups: Int = 400) throws -> ModelMesh {
         if path.lowercased().hasSuffix(".wmo") {

@@ -17,6 +17,7 @@ struct WaypointEditorSheet: View {
     @State private var saving = false
     @State private var error: String?
     @State private var mapID: Int64 = -1
+    @AppStorage("path.view3D") private var view3D = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -24,8 +25,14 @@ struct WaypointEditorSheet: View {
                 header(model)
                 Divider()
                 HSplitView {
-                    PathCanvas(model: model, context: context, map: mapID < 0 ? context.map : mapID, selection: $selection)
-                        .frame(minWidth: 420, maxWidth: .infinity, maxHeight: .infinity)
+                    Group {
+                        if view3D && app.models != nil {
+                            PathWorld3D(model: model, context: context, map: mapID < 0 ? context.map : mapID, selection: $selection)
+                        } else {
+                            PathCanvas(model: model, context: context, map: mapID < 0 ? context.map : mapID, selection: $selection)
+                        }
+                    }
+                    .frame(minWidth: 420, maxWidth: .infinity, maxHeight: .infinity)
                     sidePanel(model)
                         .frame(minWidth: 320, idealWidth: 360, maxWidth: 440, maxHeight: .infinity, alignment: .top)
                 }
@@ -79,6 +86,13 @@ struct WaypointEditorSheet: View {
                 }
             }
             Spacer()
+            Picker("View", selection: $view3D) {
+                Text("2D Map").tag(false)
+                Text("3D").tag(true)
+            }
+            .pickerStyle(.segmented).labelsHidden().frame(width: 130)
+            .disabled(app.models == nil)
+            .help(app.models == nil ? "Add your WoW client in Settings → Client Data for the 3D view" : "Top-down map or the 3D world")
             Picker("Map", selection: Binding(get: { mapID < 0 ? context.map : mapID }, set: { mapID = $0 })) {
                 ForEach(GameEnums.maps, id: \.0) { Text(app.dbcName(.map, $0.0) ?? $0.1).tag($0.0) }
             }
@@ -461,5 +475,73 @@ struct GPSPasteSheet: View {
         }
         .padding(20)
         .frame(width: 520)
+    }
+}
+
+
+// MARK: - 3D path view
+
+/// The path in the 3D world: numbered points on the real ground (or a building floor), joined by lines.
+struct PathWorld3D: View {
+    let model: WaypointPathModel
+    let context: PathContext
+    let map: Int64
+    @Binding var selection: UUID?
+    @State private var world: World3DModel?
+    @State private var addTool = true
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if let world {
+                HStack(spacing: 10) {
+                    Picker("", selection: $addTool) { Text("Click adds a point").tag(true); Text("Click moves selected").tag(false) }
+                        .pickerStyle(.segmented).labelsHidden().fixedSize()
+                    Spacer()
+                    World3DLayerControls(model: world).controlSize(.small)
+                }
+                .padding(8)
+                World3DContainer(model: world, hint: (addTool ? "Click to add a point after the selected one" : "Click to move the selected point") + "  ·  click a point to select it  ·  drag to orbit  ·  ⌥-drag to pan")
+            }
+        }
+        .task(id: map) {
+            let start: (x: Double, y: Double, z: Double) = model.points.first.map(model.position) ?? context.markers.first.map { (x: $0.x, y: $0.y, z: 0.0) } ?? (x: 0, y: 0, z: 0)
+            let w = World3DModel(map: map, center: SIMD3(start.x, start.y, start.z))
+            w.connectPoints = true
+            w.onMarker = { id in selection = id }
+            w.onGround = { x, y, z in clicked(x, y, z) }
+            world = w
+            sync()
+        }
+        .onChange(of: signature) { sync() }
+        .onChange(of: selection) { world?.selected = selection }
+    }
+
+    /// Changes whenever points move, appear, disappear or are reordered.
+    private var signature: String {
+        model.points.map { r in
+            let p = model.position(r)
+            return "\(r.id)|\(p.x)|\(p.y)|\(p.z)|\(r.values["orientation"]?.double ?? 0)"
+        }.joined(separator: ";")
+    }
+
+    private func sync() {
+        guard let world else { return }
+        world.markers = model.points.enumerated().map { i, r in
+            let p = model.position(r)
+            return WorldMarker(id: r.id, x: p.x, y: p.y, z: p.z, o: r.values["orientation"]?.double ?? 0, style: .pathPoint(number: i + 1))
+        }
+        world.selected = selection
+    }
+
+    private func clicked(_ x: Double, _ y: Double, _ z: Double) {
+        func r(_ v: Double) -> Double { (v * 100).rounded() / 100 }
+        if addTool || selection == nil {
+            selection = model.add(x: r(x), y: r(y), z: r(z), after: selection)
+        } else if let id = selection {
+            model.binding(id, "position_x").wrappedValue = .double(r(x))
+            model.binding(id, "position_y").wrappedValue = .double(r(y))
+            model.binding(id, "position_z").wrappedValue = .double(r(z))
+        }
+        if let world, world.isFarFromCenter(x, y) { world.recenter(x, y, z) }
     }
 }
