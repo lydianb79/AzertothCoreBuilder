@@ -376,17 +376,25 @@ struct SpawnsView: View {
                     HStack {
                         Button { open3D(m, id) } label: { Label("Place in 3D…", systemImage: "cube.transparent") }
                             .buttonStyle(WowButtonStyle())
+                            .fixedSize()
                             .disabled(app.models == nil || app.minimap == nil)
                             .help(app.models == nil ? "Add your WoW client in Settings → Client Data to place in 3D" : "See the spot with terrain, buildings and nearby spawns, and place by clicking")
+                        Spacer()
+                        Button(role: .destructive) { m.remove(id); selection = m.rows.first?.id } label: { Image(systemName: "trash") }
+                            .help("Remove this spawn (applied when you save the spawns)")
+                    }
+                    // Secondary actions wrap onto more lines instead of being cut off in a narrow pane
+                    FlowLayout(spacing: 6, lineSpacing: 6) {
                         if let r = m.rows.first(where: { $0.id == id }) {
                             TeleportButton(map: r.values["map"]?.int ?? 0, x: r.values["position_x"]?.double ?? 0, y: r.values["position_y"]?.double ?? 0,
                                            z: r.values["position_z"]?.double ?? 0, o: r.values["orientation"]?.double ?? 0)
+                                .fixedSize()
                         }
                         Button { copyGo(m, id) } label: { Label("Copy .go", systemImage: "location.north.line") }
                             .help("Copy a .go xyz command to teleport to this spawn in game")
+                            .fixedSize()
                         Button { Task { if let n = await m.duplicate(id) { selection = n } } } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
-                        Spacer()
-                        Button(role: .destructive) { m.remove(id); selection = m.rows.first?.id } label: { Label("Remove", systemImage: "trash") }
+                            .fixedSize()
                     }
                     .controlSize(.small)
                     spawnMap(m, id)
@@ -434,7 +442,10 @@ struct SpawnsView: View {
                     Text("· \(n)").foregroundStyle(.secondary)
                 }
                 Spacer()
-                Text("Drag a marker to move the spawn").font(.caption).foregroundStyle(.secondary)
+                Button { open3D(m, id) } label: { Label("3D…", systemImage: "cube.transparent") }
+                    .controlSize(.small)
+                    .disabled(app.models == nil || app.minimap == nil)
+                    .help("Open this spot in 3D")
             }
             SpawnMapView(map: map, markers: markers, selection: $selection) { rid, x, y in
                 let rx = (x * 100).rounded() / 100, ry = (y * 100).rounded() / 100
@@ -444,6 +455,8 @@ struct SpawnsView: View {
                 m.binding(rid, "position_z").wrappedValue = .double(PathCanvas.snappedZ(app: app, map: map, x: rx, y: ry, near: z))
             }
             .frame(height: 280)
+            Text("2D map: drag a marker to move a spawn. For buildings, caves and exact heights use 3D.")
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
         .card(padding: 12)
     }

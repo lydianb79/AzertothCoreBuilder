@@ -39,6 +39,7 @@ final class WorldSceneBuilder: @unchecked Sendable {
     let center: SIMD3<Double>
     private let directory: String?
     private var meshCache: [String: SCNNode?] = [:]
+    private var meshData: [String: ModelMesh?] = [:]
     private let lock = NSLock()
 
     init(library: ModelLibrary, minimap: MinimapStore, map: Int64, center: SIMD3<Double>) {
@@ -61,10 +62,33 @@ final class WorldSceneBuilder: @unchecked Sendable {
 
     // MARK: Build
 
-    /// Builds everything within `radius` yards. `progress` is called from the building thread.
-    func build(radius: Double, layers: Layers, spawns: [Spawn], progress: @escaping @Sendable (String) -> Void) -> SCNNode {
-        let root = SCNNode()
-        guard let directory else { return root }
+    /// What `prepare` produces on a background thread: plain data only (no SceneKit objects).
+    struct Prepared: @unchecked Sendable {
+        var terrain: [TerrainPiece] = []
+        var water: [WaterPiece] = []
+        var placements: [ADTTile.Placement] = []
+        var spawns: [Spawn] = []
+    }
+    struct TerrainPiece: @unchecked Sendable {
+        var positions: [SCNVector3]
+        var normals: [SCNVector3]
+        var uvs: [CGPoint]
+        var indices: [UInt32]
+        var base: CGImage?
+        var layers: [CGImage?]
+        var alpha: CGImage?
+        var minimap: CGImage?
+    }
+    struct WaterPiece: @unchecked Sendable {
+        var points: [SCNVector3]
+        var type: Int
+    }
+
+    /// Reads terrain, buildings, props and models within `radius` yards. Runs on a background thread and creates
+    /// no SceneKit objects — SceneKit objects made off the main thread race with SceneKit's own rendering and crash.
+    func prepare(radius: Double, layers: Layers, spawns: [Spawn], progress: @escaping @Sendable (String) -> Void) -> Prepared {
+        var out = Prepared()
+        guard let directory else { return out }
         let T = WorldGrid.tileSize
         // Tiles touching the circle
         var tiles: [(Int, Int)] = []
@@ -80,16 +104,15 @@ final class WorldSceneBuilder: @unchecked Sendable {
                 adts.append((col, row, t))
             }
         }
-        // Terrain
         for (col, row, t) in adts {
-            if let n = terrainNode(t, col: col, row: row, radius: radius + 40, tile: T) { root.addChildNode(n) }
+            let (pieces, water) = terrainData(t, col: col, row: row, radius: radius + 40, tile: T)
+            out.terrain += pieces; out.water += water
         }
         // Buildings (a building spanning several tiles is listed on each; uniqueID dedupes)
         if layers.buildings {
             var seen = Set<UInt32>()
             let wmos = adts.flatMap(\.2.wmos).filter { w in
                 guard seen.insert(w.uniqueID).inserted else { return false }
-                // extents (file space) → world box; keep if it touches the circle
                 let xMin = Double(ADTTile.mapOrigin - w.extentsMax.z), xMax = Double(ADTTile.mapOrigin - w.extentsMin.z)
                 let yMin = Double(ADTTile.mapOrigin - w.extentsMax.x), yMax = Double(ADTTile.mapOrigin - w.extentsMin.x)
                 let dx = max(xMin - center.x, 0, center.x - xMax), dy = max(yMin - center.y, 0, center.y - yMax)
@@ -97,8 +120,9 @@ final class WorldSceneBuilder: @unchecked Sendable {
             }
             for (i, w) in wmos.enumerated() {
                 progress("Building \(i + 1) of \(wmos.count): \((w.path as NSString).lastPathComponent.lowercased())")
-                if let n = placed(w) { root.addChildNode(n) }
+                preload(w.path.lowercased()) { try? self.library.worldModel(path: w.path) }
             }
+            out.placements += wmos
         }
         // Doodads, nearest first
         if layers.doodads {
@@ -112,16 +136,30 @@ final class WorldSceneBuilder: @unchecked Sendable {
                 .filter { $0.1 <= radius }
                 .sorted { $0.1 < $1.1 }
                 .prefix(1500)
-            progress("Placing \(doodads.count) trees, rocks and props…")
-            for (d, _) in doodads {
-                if let n = placed(d) { root.addChildNode(n) }
-            }
+                .map(\.0)
+            progress("Loading \(doodads.count) trees, rocks and props…")
+            for d in doodads { preload(d.path.lowercased()) { try? self.library.worldModel(path: d.path) } }
+            out.placements += doodads
         }
-        // Server spawns
         if layers.spawns {
-            progress("Placing \(spawns.count) creatures and objects…")
-            for s in spawns { if let n = spawnNode(s) { root.addChildNode(n) } }
+            progress("Loading \(spawns.count) creatures and objects…")
+            for sp in spawns where sp.displayID > 0 {
+                preload(spawnKey(sp)) { try? self.library.mesh(kind: sp.kind == .creature ? .creature : .gameObject, displayID: sp.displayID) }
+            }
+            out.spawns = spawns
         }
+        return out
+    }
+
+    /// Turns prepared data into SceneKit nodes. Call on the main thread.
+    func assemble(_ p: Prepared) -> SCNNode {
+        let root = SCNNode()
+        let terrain = SCNNode()
+        for t in p.terrain { terrain.addChildNode(terrainNode(t)) }
+        for w in p.water { terrain.addChildNode(waterNode(w)) }
+        root.addChildNode(terrain)
+        for pl in p.placements { if let n = placed(pl) { root.addChildNode(n) } }
+        for sp in p.spawns { if let n = spawnNode(sp) { root.addChildNode(n) } }
         return root
     }
 
@@ -178,9 +216,9 @@ final class WorldSceneBuilder: @unchecked Sendable {
                        shouldInterpolate: true, intent: .defaultIntent)
     }
 
-    private func terrainNode(_ t: ADTTile, col: Int, row: Int, radius: Double, tile T: Double) -> SCNNode? {
+    private func terrainData(_ t: ADTTile, col: Int, row: Int, radius: Double, tile T: Double) -> ([TerrainPiece], [WaterPiece]) {
         let unit = T / 16 / 8
-        let parent = SCNNode()
+        var pieces: [TerrainPiece] = [], water: [WaterPiece] = []
         let minimapImage = minimap.load(map: map, col: col, row: row)
         let textures = t.textures.map { library.textureImage($0) }
         for c in t.chunks {
@@ -215,37 +253,16 @@ final class WorldSceneBuilder: @unchecked Sendable {
                 normals[ia] += n; normals[ib] += n; normals[ic] += n
             }
             let base = c.layers.first.flatMap { $0.texture < textures.count ? textures[$0.texture] : nil }
-            let m = SCNMaterial()
-            m.lightingModel = .lambert
-            m.isDoubleSided = true
-            let useTextures = base != nil
-            if useTextures {
-                m.diffuse.contents = base
-                m.diffuse.wrapS = .repeat; m.diffuse.wrapT = .repeat
-                m.diffuse.mipFilter = .linear
-                if c.layers.count > 1 {
-                    for (i, key) in ["layer1", "layer2", "layer3"].enumerated() {
-                        let l = i + 1 < c.layers.count ? c.layers[i + 1].texture : -1
-                        m.setValue(property(l >= 0 && l < textures.count ? textures[l] : nil), forKey: key)
-                    }
-                    m.setValue(property(alphaImage(c)), forKey: "alphaMask")
-                    m.shaderModifiers = Self.splat
-                }
-            } else if let minimapImage {
-                m.diffuse.contents = minimapImage
-                m.diffuse.wrapS = .clamp; m.diffuse.wrapT = .clamp
-            } else {
-                m.diffuse.contents = NSColor(calibratedRed: 0.32, green: 0.38, blue: 0.22, alpha: 1)
+            let layerImages: [CGImage?] = (1..<4).map { i in
+                let l = i < c.layers.count ? c.layers[i].texture : -1
+                return l >= 0 && l < textures.count ? textures[l] : nil
             }
-            let geo = SCNGeometry(sources: [SCNGeometrySource(vertices: positions),
-                                            SCNGeometrySource(normals: normals.map { let v = simd_normalize($0 == .zero ? SIMD3(0, 1, 0) : $0); return SCNVector3(v.x, v.y, v.z) }),
-                                            SCNGeometrySource(textureCoordinates: useTextures ? uvs : mapUVs)],
-                                  elements: [SCNGeometryElement(indices: indices, primitiveType: .triangles)])
-            geo.materials = [m]
-            let node = SCNNode(geometry: geo)
-            node.categoryBitMask = Self.groundMask
-            node.name = "terrain"
-            parent.addChildNode(node)
+            pieces.append(TerrainPiece(positions: positions,
+                                       normals: normals.map { let v = simd_normalize($0 == .zero ? SIMD3(0, 1, 0) : $0); return SCNVector3(v.x, v.y, v.z) },
+                                       uvs: base != nil ? uvs : mapUVs, indices: indices, base: base,
+                                       layers: c.layers.count > 1 ? layerImages : [],
+                                       alpha: base != nil && c.layers.count > 1 ? alphaImage(c) : nil,
+                                       minimap: base == nil ? minimapImage : nil))
         }
         // Water, lava, slime
         for l in t.liquids {
@@ -255,36 +272,86 @@ final class WorldSceneBuilder: @unchecked Sendable {
             let x1 = x0 - Double(l.height) * unit, y1 = y0 - Double(l.width) * unit
             guard hypot((x0 + x1) / 2 - center.x, (y0 + y1) / 2 - center.y) <= radius + 40 else { continue }
             let h = Double(max(l.minHeight, l.maxHeight))
-            let pts = [scenePoint(x: x0, y: y0, z: h), scenePoint(x: x0, y: y1, z: h), scenePoint(x: x1, y: y1, z: h), scenePoint(x: x1, y: y0, z: h)]
-            let geo = SCNGeometry(sources: [SCNGeometrySource(vertices: pts)],
-                                  elements: [SCNGeometryElement(indices: [UInt16(0), 1, 2, 0, 2, 3], primitiveType: .triangles)])
-            let m = SCNMaterial()
-            switch l.type {
-            case 3, 7, 11, 19: m.diffuse.contents = NSColor(calibratedRed: 1, green: 0.42, blue: 0.08, alpha: 0.9); m.lightingModel = .constant
-            case 4, 8, 12, 20: m.diffuse.contents = NSColor(calibratedRed: 0.35, green: 0.75, blue: 0.2, alpha: 0.75); m.lightingModel = .constant
-            default: m.diffuse.contents = NSColor(calibratedRed: 0.08, green: 0.30, blue: 0.52, alpha: 0.72); m.lightingModel = .constant
-            }
-            m.isDoubleSided = true
-            m.writesToDepthBuffer = false
-            m.blendMode = .alpha
-            geo.materials = [m]
-            let n = SCNNode(geometry: geo)
-            n.renderingOrder = 10
-            n.categoryBitMask = Self.waterMask   // not in the click masks: clicks reach the ground below
-            parent.addChildNode(n)
+            water.append(WaterPiece(points: [scenePoint(x: x0, y: y0, z: h), scenePoint(x: x0, y: y1, z: h), scenePoint(x: x1, y: y1, z: h), scenePoint(x: x1, y: y0, z: h)],
+                                    type: l.type))
         }
-        return parent.childNodes.isEmpty ? nil : parent
+        return (pieces, water)
+    }
+
+    private func terrainNode(_ t: TerrainPiece) -> SCNNode {
+        let m = SCNMaterial()
+        m.lightingModel = .lambert
+        m.isDoubleSided = true
+        if let base = t.base {
+            m.diffuse.contents = base
+            m.diffuse.wrapS = .repeat; m.diffuse.wrapT = .repeat
+            m.diffuse.mipFilter = .linear
+            if !t.layers.isEmpty {
+                for (i, key) in ["layer1", "layer2", "layer3"].enumerated() { m.setValue(property(t.layers[i]), forKey: key) }
+                m.setValue(property(t.alpha), forKey: "alphaMask")
+                m.shaderModifiers = Self.splat
+            }
+        } else if let mm = t.minimap {
+            m.diffuse.contents = mm
+            m.diffuse.wrapS = .clamp; m.diffuse.wrapT = .clamp
+        } else {
+            m.diffuse.contents = NSColor(calibratedRed: 0.32, green: 0.38, blue: 0.22, alpha: 1)
+        }
+        let geo = SCNGeometry(sources: [SCNGeometrySource(vertices: t.positions), SCNGeometrySource(normals: t.normals), SCNGeometrySource(textureCoordinates: t.uvs)],
+                              elements: [SCNGeometryElement(indices: t.indices, primitiveType: .triangles)])
+        geo.materials = [m]
+        let node = SCNNode(geometry: geo)
+        node.categoryBitMask = Self.groundMask
+        node.name = "terrain"
+        return node
+    }
+
+    private func waterNode(_ w: WaterPiece) -> SCNNode {
+        let geo = SCNGeometry(sources: [SCNGeometrySource(vertices: w.points)],
+                              elements: [SCNGeometryElement(indices: [UInt16(0), 1, 2, 0, 2, 3], primitiveType: .triangles)])
+        let m = SCNMaterial()
+        switch w.type {
+        case 3, 7, 11, 19: m.diffuse.contents = NSColor(calibratedRed: 1, green: 0.42, blue: 0.08, alpha: 0.9)
+        case 4, 8, 12, 20: m.diffuse.contents = NSColor(calibratedRed: 0.35, green: 0.75, blue: 0.2, alpha: 0.75)
+        default: m.diffuse.contents = NSColor(calibratedRed: 0.08, green: 0.30, blue: 0.52, alpha: 0.72)
+        }
+        m.lightingModel = .constant
+        m.isDoubleSided = true
+        m.writesToDepthBuffer = false
+        m.blendMode = .alpha
+        geo.materials = [m]
+        let n = SCNNode(geometry: geo)
+        n.renderingOrder = 10
+        n.categoryBitMask = Self.waterMask   // not in the click masks: clicks reach the ground below
+        return n
     }
 
     // MARK: Models
 
-    /// A shared, cached copy of a model (geometry is shared between clones).
+    /// Model data loaded in the background (by `prepare`), turned into nodes later.
+    private func preload(_ key: String, _ make: () -> ModelMesh?) {
+        lock.lock()
+        let have = meshData[key] != nil
+        lock.unlock()
+        guard !have else { return }
+        var m = make()
+        m?.skeleton = nil   // the world shows models in their rest pose
+        lock.lock(); meshData[key] = .some(m); lock.unlock()
+    }
+
+    private func spawnKey(_ s: Spawn) -> String { "\(s.kind == .creature ? "c" : "g")\(s.displayID)" }
+
+    /// A shared, cached copy of a model (geometry is shared between clones). Creates SceneKit objects, so it runs
+    /// on the main thread (assemble) or in SceneKit's per-frame callback (markers).
     private func template(_ key: String, _ make: () -> ModelMesh?) -> SCNNode? {
         lock.lock()
         if let t = meshCache[key] { lock.unlock(); return t?.clone() }
+        let pre = meshData[key]
         lock.unlock()
+        var mesh = pre ?? make()
+        mesh?.skeleton = nil
         // Collision helpers are invisible in the game
-        let node = make().flatMap { $0.name.lowercased().contains("\\collision") ? nil : ModelScene.node($0) }
+        let node = mesh.flatMap { $0.name.lowercased().contains("\\collision") ? nil : ModelScene.node($0) }
         lock.lock(); meshCache[key] = node; lock.unlock()
         return node?.clone()
     }
@@ -305,7 +372,7 @@ final class WorldSceneBuilder: @unchecked Sendable {
     }
 
     func spawnNode(_ s: Spawn, mask: Int = WorldSceneBuilder.spawnMask) -> SCNNode? {
-        let key = "\(s.kind == .creature ? "c" : "g")\(s.displayID)"
+        let key = spawnKey(s)
         guard s.displayID > 0, let model = template(key, {
             try? library.mesh(kind: s.kind == .creature ? .creature : .gameObject, displayID: s.displayID)
         }) else { return nil }
@@ -322,3 +389,4 @@ final class WorldSceneBuilder: @unchecked Sendable {
         return holder
     }
 }
+

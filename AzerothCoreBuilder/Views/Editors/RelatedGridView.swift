@@ -94,27 +94,46 @@ struct RelatedGridView: View {
         }
     }
 
+    /// Fixed width, or nil for columns that grow (names, text).
     private func width(_ f: FieldSpec) -> CGFloat? {
         switch f.kind {
-        case .reference, .dbc: return nil
+        case .reference, .dbc, .display: return nil
         case .text, .multiline, .suggestions: return nil
-        case .bool: return 60
-        case .enumeration: return 150
-        case .decimal: return 80
-        default: return 80
+        case .bool: return 70
+        case .enumeration: return 160
+        case .flags: return 170
+        case .money: return 210
+        default: return 100
+        }
+    }
+
+    /// Room a growing column always keeps (a reference shows ID, icon and the full name).
+    private func minWidth(_ f: FieldSpec) -> CGFloat {
+        switch f.kind {
+        case .reference, .dbc: return 270
+        case .display: return 200
+        default: return width(f) ?? 160
+        }
+    }
+
+    private func sized<V: View>(_ v: V, _ col: FieldSpec) -> some View {
+        Group {
+            if let w = width(col) { v.frame(width: w, alignment: .leading) }
+            else { v.frame(minWidth: minWidth(col), maxWidth: .infinity, alignment: .leading) }
         }
     }
 
     private func grid(_ state: RelatedState) -> some View {
-        ScrollView {
+        GeometryReader { geo in
+        // Scrolls sideways when the columns need more room than the pane has (instead of squeezing names away)
+        ScrollView([.vertical, .horizontal]) {
             VStack(spacing: 0) {
                 HStack(spacing: 10) {
                     ForEach(spec.columns) { col in
-                        Text(col.label)
+                        sized(Text(col.label)
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.secondary)
-                            .frame(width: width(col), alignment: .leading)
-                            .frame(maxWidth: width(col) == nil ? .infinity : nil, alignment: .leading)
+                            .lineLimit(1), col)
                     }
                     Color.clear.frame(width: 24)
                 }
@@ -124,9 +143,7 @@ struct RelatedGridView: View {
                 ForEach(Array(state.rows.enumerated()), id: \.element.id) { index, row in
                     HStack(spacing: 10) {
                         ForEach(spec.columns) { col in
-                            cell(col, row: row, schema: state.schema)
-                                .frame(width: width(col), alignment: .leading)
-                                .frame(maxWidth: width(col) == nil ? .infinity : nil, alignment: .leading)
+                            sized(cell(col, row: row, schema: state.schema), col)
                         }
                         Button {
                             withAnimation(.snappy) { model.removeRelatedRows(spec, ids: [row.id]) }
@@ -144,11 +161,46 @@ struct RelatedGridView: View {
                 }
             }
             .padding(.bottom, 20)
+            .frame(minWidth: geo.size.width, alignment: .topLeading)
+        }
         }
     }
 
+    @ViewBuilder
     private func cell(_ col: FieldSpec, row: RelatedRow, schema: TableSchema) -> some View {
-        FieldControl(spec: col, column: schema.column(col.column),
-                     value: model.relatedBinding(spec, row: row.id, column: col.column), compact: true)
+        // Loot rows that point to a shared loot table use Item only as a slot number
+        if col.column.lowercased() == "item", let rc = schema.resolve("Reference"), let ref = row.values[rc]?.int, ref != 0 {
+            HStack(spacing: 6) {
+                IntegerField(value: model.relatedBinding(spec, row: row.id, column: col.column), width: 72)
+                SharedLootLabel(reference: ref)
+            }
+        } else {
+            FieldControl(spec: col, column: schema.column(col.column),
+                         value: model.relatedBinding(spec, row: row.id, column: col.column), compact: true)
+        }
+    }
+}
+
+
+/// "Shared loot 1000005 · 12 items" for rows that reference reference_loot_template.
+private struct SharedLootLabel: View {
+    @Environment(AppModel.self) private var app
+    let reference: Int64
+    @State private var summary: String?
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "square.stack.3d.down.right.fill").font(.caption).foregroundStyle(Wow.goldSoft)
+            Text("Shared loot \(String(reference))\(summary.map { " · \($0)" } ?? "")").lineLimit(1).foregroundStyle(Wow.goldSoft)
+        }
+        .help("This row drops one item from the shared loot table \(reference) (reference_loot_template), used by many creatures. Item is only a slot number here.")
+        .task(id: reference) {
+            guard let db = app.db else { return }
+            let r = try? await db.query("SELECT COUNT(*), (SELECT i.`name` FROM `reference_loot_template` l2 JOIN `item_template` i ON i.`entry` = l2.`Item` WHERE l2.`Entry` = \(abs(reference)) ORDER BY l2.`Chance` DESC LIMIT 1) FROM `reference_loot_template` WHERE `Entry` = \(abs(reference))")
+            if let row = r?.rows.first {
+                let n = row[0].int ?? 0, top = row[1].string
+                summary = n == 0 ? "empty" : "\(n) items\(top.isEmpty ? "" : ", e.g. \(top)")"
+            }
+        }
     }
 }

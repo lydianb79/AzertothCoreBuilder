@@ -206,6 +206,8 @@ final class ModelLibrary: @unchecked Sendable {
             return (0..<f.recordCount).compactMap { r in
                 let id = Int64(f.uint(r, 0))
                 guard let (m, mr) = row("CreatureModelData", f.uint(r, 1)) else { return nil }
+                // some display entries point to models that aren't in the 3.3.5 client (e.g. CrystalSpider)
+                guard chain.contains(Self.m2Path(m.string(mr, 2))) else { return nil }
                 let skins = (6...8).map { f.string(r, $0) }.filter { !$0.isEmpty }
                 let npc = f.uint(r, 3) > 0
                 return (id, file(m.string(mr, 2)), npc ? "Character NPC" : skins.joined(separator: " · "))
@@ -214,7 +216,8 @@ final class ModelLibrary: @unchecked Sendable {
             guard let f = dbc("GameObjectDisplayInfo") else { return [] }
             return (0..<f.recordCount).compactMap { r in
                 let p = f.string(r, 1)
-                return p.isEmpty ? nil : (Int64(f.uint(r, 0)), file(p), p.lowercased().hasSuffix(".wmo") ? "Building" : "")
+                guard !p.isEmpty, chain.contains(p.lowercased().hasSuffix(".wmo") ? p : Self.m2Path(p)) else { return nil }
+                return (Int64(f.uint(r, 0)), file(p), p.lowercased().hasSuffix(".wmo") ? "Building" : "")
             }
         case .item:
             guard let f = dbc("ItemDisplayInfo") else { return [] }

@@ -35,8 +35,11 @@ struct SceneView3D: NSViewRepresentable {
         c.key = key
         let (scene, cam) = ModelScene.scene(mesh)
         scene.background.contents = NSColor.clear
+        // SceneKit may be drawing the previous scene on its render thread right now
+        SCNTransaction.lock()
         v.scene = scene
         v.pointOfView = cam
+        SCNTransaction.unlock()
         let center = (mesh.boundsMax + mesh.boundsMin) / 2 * mesh.scale
         v.defaultCameraController.target = SCNVector3(center.x, center.y, center.z)
         c.attach(node: scene.rootNode.childNode(withName: "model", recursively: false), skeleton: mesh.skeleton)
@@ -265,10 +268,12 @@ actor ModelThumbnails {
     func image(_ lib: ModelLibrary, kind: ModelLibrary.Kind, displayID: Int64, key: String) async -> NSImage? {
         if let i = cache[key] { return i }
         if failed.contains(key) { return nil }
-        let img = await Task.detached(priority: .utility) { () -> NSImage? in
-            guard let mesh = try? lib.mesh(kind: kind, displayID: displayID), !mesh.positions.isEmpty else { return nil }
-            return ModelScene.snapshot(mesh, size: CGSize(width: 128, height: 128))
+        // Model data in the background; the SceneKit render on the main thread (SceneKit off the main thread crashes)
+        let mesh = await Task.detached(priority: .utility) { () -> ModelMesh? in
+            guard let m = try? lib.mesh(kind: kind, displayID: displayID), !m.positions.isEmpty else { return nil }
+            return m
         }.value
+        let img = await MainActor.run { mesh.flatMap { ModelScene.snapshot($0, size: CGSize(width: 128, height: 128)) } }
         if let img { cache[key] = img } else { failed.insert(key) }
         return img
     }
@@ -283,16 +288,19 @@ struct ModelThumbnail<Fallback: View>: View {
     var size: CGFloat = 46
     @ViewBuilder let fallback: () -> Fallback
     @State private var image: NSImage?
+    @State private var failed = false
 
     var body: some View {
         Group {
             if let image { WowIconSlot(image: image, symbol: "cube.fill", tint: .teal, size: size) }
+            else if failed { WowIconSlot(image: nil, symbol: "questionmark.square.dashed", tint: .secondary, size: size).help("This model isn't in your client") }
             else { fallback() }
         }
         .task(id: "\(kindKey)-\(displayID)-\((envApp ?? AppModel.current)?.models != nil)") {
-            image = nil
+            image = nil; failed = false
             guard displayID > 0, let lib = (envApp ?? AppModel.current)?.models else { return }
             image = await ModelThumbnails.shared.image(lib, kind: kind, displayID: displayID, key: "\(kindKey)\(displayID)")
+            failed = image == nil
         }
     }
 }

@@ -20,7 +20,7 @@ enum ModelScene {
         }.map(\.element)
         var elements: [SCNGeometryElement] = []
         var materials: [SCNMaterial] = []
-        for b in ordered where !b.indices.isEmpty {
+        for b in merged(ordered) where !b.indices.isEmpty {
             elements.append(SCNGeometryElement(indices: b.indices, primitiveType: .triangles))
             let m = SCNMaterial()
             if let t = b.texture { m.diffuse.contents = b.blend == 0 ? BLPImage.opaque(t) : t }
@@ -42,6 +42,20 @@ enum ModelScene {
         let node = SCNNode(geometry: geo)
         node.scale = SCNVector3(mesh.scale, mesh.scale, mesh.scale)
         return node
+    }
+
+    /// Joins batches that look the same (texture, blending, sides, priority) into one, keeping the draw order of
+    /// their first appearance. Buildings with all their decorations had thousands of batches; as separate
+    /// SceneKit elements that was slow and crashed SceneKit when such a building was freed.
+    private static func merged(_ batches: [ModelMesh.Batch]) -> [ModelMesh.Batch] {
+        struct Key: Hashable { let texture: ObjectIdentifier?; let blend: Int; let twoSided: Bool; let priority: Int }
+        var out: [ModelMesh.Batch] = []
+        var slot: [Key: Int] = [:]
+        for b in batches {
+            let k = Key(texture: b.texture.map(ObjectIdentifier.init), blend: b.blend, twoSided: b.twoSided, priority: b.priority)
+            if let i = slot[k] { out[i].indices += b.indices } else { slot[k] = out.count; out.append(b) }
+        }
+        return out
     }
 
     /// A scene with the model standing on a subtle floor, lit, with a camera framing it.
@@ -83,7 +97,7 @@ enum ModelScene {
         return (scene, cam)
     }
 
-    /// Renders a still image (used for tests and thumbnails).
+    /// Renders a still image (used for tests and thumbnails). Main thread only.
     static func snapshot(_ mesh: ModelMesh, size: CGSize) -> NSImage? {
         guard let device = MTLCreateSystemDefaultDevice() else { return nil }
         let (scene, cam) = scene(mesh)

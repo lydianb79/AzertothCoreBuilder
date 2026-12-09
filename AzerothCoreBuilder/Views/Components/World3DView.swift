@@ -115,22 +115,19 @@ struct World3DView: NSViewRepresentable {
 
     func makeCoordinator() -> Coordinator { Coordinator(model: model) }
 
-    func makeNSView(context: Context) -> SCNView {
-        let v = SCNView()
-        v.allowsCameraControl = true
-        v.defaultCameraController.interactionMode = .orbitTurntable
-        v.defaultCameraController.inertiaEnabled = true
-        v.antialiasingMode = .multisampling4X
-        v.backgroundColor = Coordinator.sky
-        v.addGestureRecognizer(NSClickGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.clicked(_:))))
+    func makeNSView(context: Context) -> WorldRenderView {
+        let v = WorldRenderView()
+        v.onClick = { [weak c = context.coordinator] p in c?.clicked(at: p) }
         context.coordinator.view = v
         context.coordinator.app = app
+        // Marker changes are applied right before each frame (on the main thread, like the drawing)
+        v.sceneDelegate = context.coordinator.overlayRenderer
         model.cameraWorld = { [weak c = context.coordinator] in c?.cameraWorld() }
         model.focusOn = { [weak c = context.coordinator] x, y, z in c?.focus(x, y, z) }
         return v
     }
 
-    func updateNSView(_ v: SCNView, context: Context) {
+    func updateNSView(_ v: WorldRenderView, context: Context) {
         let c = context.coordinator
         // Read what the overlay depends on, so SwiftUI calls us when it changes
         _ = (model.markers, model.selected, model.connectPoints)
@@ -146,13 +143,12 @@ struct World3DView: NSViewRepresentable {
         static let sky = NSColor(calibratedRed: 0.42, green: 0.55, blue: 0.70, alpha: 1)
         static let gold = NSColor(calibratedRed: 1, green: 0.82, blue: 0.1, alpha: 1)
         let model: World3DModel
-        weak var view: SCNView?
+        weak var view: WorldRenderView?
         weak var app: AppModel?
         var builder: WorldSceneBuilder?
         var camera: SCNNode?
-        let overlay = SCNNode()
-        var markerNodes: [UUID: (node: SCNNode, style: WorldMarker.Style)] = [:]
-        var lines: SCNNode?
+        /// Builds and updates marker nodes on SceneKit's render thread (see OverlayRenderer)
+        let overlayRenderer = OverlayRenderer()
         var loadedToken = -1
         private var loadTask: Task<Void, Never>?
 
@@ -175,42 +171,67 @@ struct World3DView: NSViewRepresentable {
                                                                             excludeGUID: exclude?.guid ?? 0, excludeKind: exclude?.kind ?? .creature,
                                                                             includeEvents: layers.events) : []
                 let model = self.model
-                let root = await Task.detached(priority: .userInitiated) {
-                    builder.build(radius: radius, layers: layers, spawns: spawns) { text in Task { @MainActor in model.status = text } }
-                }.value
+                // One world preparation at a time (they share the client readers); outdated requests are skipped
+                let ticket = WorldPrepareQueue.newTicket()
+                let prepared: WorldSceneBuilder.Prepared? = await withCheckedContinuation { cont in
+                    WorldPrepareQueue.queue.async {
+                        guard WorldPrepareQueue.isCurrent(ticket) else { cont.resume(returning: nil); return }
+                        cont.resume(returning: builder.prepare(radius: radius, layers: layers, spawns: spawns) { text in Task { @MainActor in model.status = text } })
+                    }
+                }
+                guard let prepared else { return }
                 guard !Task.isCancelled else { return }
+                model.status = "Building the scene…"
+                await Task.yield()
+                // SceneKit objects only on the main thread, in an explicit transaction that is applied at once
+                SCNTransaction.begin()
+                SCNTransaction.disableActions = true
+                let root = builder.assemble(prepared)
+                SCNTransaction.commit()
+                SCNTransaction.flush()
                 self.install(root, builder: builder, radius: radius)
             }
         }
 
+        /// The view keeps one scene for its whole life; reloads only exchange the world inside it (on the render
+        /// thread, see OverlayRenderer). Swapping whole scenes left SceneKit drawing freed materials.
         private func install(_ root: SCNNode, builder: WorldSceneBuilder, radius: Double) {
             let old = self.builder
             let keep = camera.flatMap { cam in old.map { ($0.worldPoint(cam.worldPosition), cam.orientation) } }
-            let s = SCNScene()
-            s.rootNode.addChildNode(root)
-            s.background.contents = Self.sky
-            s.fogColor = Self.sky
-            s.fogStartDistance = CGFloat(radius * 0.7)
-            s.fogEndDistance = CGFloat(radius * 1.5)
-            let sun = SCNNode(); sun.light = SCNLight(); sun.light!.type = .directional; sun.light!.intensity = 950
-            sun.eulerAngles = SCNVector3(-1.0, 2.5, 0)
-            let amb = SCNNode(); amb.light = SCNLight(); amb.light!.type = .ambient; amb.light!.intensity = 520
-            s.rootNode.addChildNode(sun); s.rootNode.addChildNode(amb)
-            overlay.removeFromParentNode()
-            overlay.childNodes.forEach { $0.removeFromParentNode() }
-            markerNodes = [:]; lines = nil
-            s.rootNode.addChildNode(overlay)
-            let cam = SCNNode(); cam.camera = SCNCamera()
-            cam.camera!.fieldOfView = 55; cam.camera!.zNear = 0.3; cam.camera!.zFar = radius * 3
-            s.rootNode.addChildNode(cam)
-            self.builder = builder; camera = cam
-            view?.scene = s
-            view?.pointOfView = cam
+            if let cam = camera, view?.scene != nil {
+                overlayRenderer.swapWorld(root, builder: builder, radius: radius)
+                cam.camera?.zFar = radius * 3
+            } else {
+                let s = SCNScene()
+                s.background.contents = OverlayRenderer.sky
+                s.fogColor = OverlayRenderer.sky
+                s.fogStartDistance = CGFloat(radius * 0.7)
+                s.fogEndDistance = CGFloat(radius * 1.5)
+                let sun = SCNNode(); sun.light = SCNLight(); sun.light!.type = .directional; sun.light!.intensity = 950
+                sun.eulerAngles = SCNVector3(-1.0, 2.5, 0)
+                let amb = SCNNode(); amb.light = SCNLight(); amb.light!.type = .ambient; amb.light!.intensity = 520
+                s.rootNode.addChildNode(sun); s.rootNode.addChildNode(amb)
+                s.rootNode.addChildNode(root)
+                let overlay = SCNNode()
+                s.rootNode.addChildNode(overlay)
+                overlayRenderer.attach(overlay, world: root, builder: builder)
+                let cam = SCNNode(); cam.camera = SCNCamera()
+                cam.camera!.fieldOfView = 55; cam.camera!.zNear = 0.3; cam.camera!.zFar = radius * 3
+                s.rootNode.addChildNode(cam)
+                camera = cam
+                view?.scene = s
+                view?.pointOfView = cam
+            }
+            // markers are rebuilt with the new builder's models
+            made = [:]; linesKey = "-"; linesNode = nil
+            self.builder = builder
             updateOverlay()
-            if let keep {
+            if let keep, let cam = camera {
+                SCNTransaction.lock()
                 cam.worldPosition = builder.scenePoint(x: keep.0.x, y: keep.0.y, z: keep.0.z)
                 cam.orientation = keep.1
-                view?.defaultCameraController.target = builder.scenePoint(x: model.center.x, y: model.center.y, z: model.center.z + 1)
+                view?.cameraController.target = builder.scenePoint(x: model.center.x, y: model.center.y, z: model.center.z + 1)
+                SCNTransaction.unlock()
             } else {
                 focus(model.center.x, model.center.y, model.center.z)
             }
@@ -219,106 +240,27 @@ struct World3DView: NSViewRepresentable {
 
         // MARK: Overlay
 
+        /// Marker nodes made here on the main thread, per scene
+        private var made: [UUID: (node: SCNNode, style: WorldMarker.Style)] = [:]
+        private var linesKey = ""
+        private var linesNode: SCNNode?
+
+        /// Creates marker nodes here (main thread) and hands them to the render thread, which puts them into the
+        /// scene right before drawing.
         func updateOverlay() {
             guard let builder else { return }
             let ids = Set(model.markers.map(\.id))
-            for (id, entry) in markerNodes where !ids.contains(id) { entry.node.removeFromParentNode(); markerNodes[id] = nil }
-            for m in model.markers {
-                if markerNodes[m.id]?.style != m.style {
-                    markerNodes[m.id]?.node.removeFromParentNode()
-                    let n = makeMarker(m, builder)
-                    n.name = m.id.uuidString
-                    n.enumerateHierarchy { c, _ in c.categoryBitMask = WorldSceneBuilder.ghostMask; c.name = m.id.uuidString }
-                    overlay.addChildNode(n)
-                    markerNodes[m.id] = (n, m.style)
-                }
-                let n = markerNodes[m.id]!.node
-                n.position = builder.scenePoint(x: m.x, y: m.y, z: m.z)
-                n.eulerAngles.y = CGFloat(m.o)
-                let selected = m.id == model.selected
-                n.childNode(withName: "highlight", recursively: true)?.isHidden = !selected
+            made = made.filter { ids.contains($0.key) }
+            for m in model.markers where made[m.id]?.style != m.style {
+                made[m.id] = (OverlayRenderer.makeMarker(m, builder), m.style)
             }
-            // Lines between consecutive points
-            lines?.removeFromParentNode(); lines = nil
-            if model.connectPoints, model.markers.count > 1 {
-                let l = SCNNode()
-                let pts = model.markers.filter { if case .pathPoint = $0.style { return true }; return false }
-                for (a, b) in zip(pts, pts.dropFirst()) {
-                    let pa = builder.scenePoint(x: a.x, y: a.y, z: a.z + 0.4), pb = builder.scenePoint(x: b.x, y: b.y, z: b.z + 0.4)
-                    l.addChildNode(Self.segment(pa, pb))
-                }
-                l.enumerateHierarchy { c, _ in c.categoryBitMask = WorldSceneBuilder.spawnMask }
-                overlay.addChildNode(l)
-                lines = l
+            let key = model.connectPoints ? model.markers.map { "\($0.x),\($0.y),\($0.z)" }.joined(separator: ";") : ""
+            if key != linesKey {
+                linesKey = key
+                linesNode = model.connectPoints ? OverlayRenderer.makeLines(model.markers, builder) : nil
             }
-        }
-
-        private func makeMarker(_ m: WorldMarker, _ builder: WorldSceneBuilder) -> SCNNode {
-            let g = SCNNode()
-            switch m.style {
-            case .model(let kind, let display):
-                if let model = builder.spawnNode(.init(kind: kind == .creature ? .creature : .gameObject, displayID: display,
-                                                       x: builder.center.x, y: builder.center.y, z: builder.center.z, orientation: 0),
-                                                 mask: WorldSceneBuilder.ghostMask) {
-                    model.position = SCNVector3(0, 0, 0); model.eulerAngles = SCNVector3(0, 0, 0)
-                    g.addChildNode(model)
-                } else {
-                    let c = SCNCylinder(radius: 0.4, height: 2); c.firstMaterial?.diffuse.contents = Self.gold
-                    let n = SCNNode(geometry: c); n.position.y = 1; g.addChildNode(n)
-                }
-                let (bmin, bmax) = g.boundingBox
-                let r = max(0.8, Double(max(bmax.x - bmin.x, bmax.z - bmin.z)) * 0.6)
-                g.addChildNode(Self.ring(r, color: Self.gold, name: nil))
-                g.addChildNode(Self.ring(r + 0.25, color: .white, name: "highlight"))
-                let arrow = SCNCone(topRadius: 0, bottomRadius: 0.18, height: 0.6)
-                arrow.firstMaterial?.diffuse.contents = Self.gold; arrow.firstMaterial?.lightingModel = .constant
-                let a = SCNNode(geometry: arrow); a.eulerAngles.x = .pi / 2; a.position = SCNVector3(0, 0.1, CGFloat(r + 0.35))
-                g.addChildNode(a)
-            case .pathPoint(let number):
-                let s = SCNSphere(radius: 0.45)
-                s.firstMaterial?.diffuse.contents = number == 1 ? NSColor.systemGreen : Self.gold
-                s.firstMaterial?.lightingModel = .constant
-                let n = SCNNode(geometry: s); n.position.y = 0.45; g.addChildNode(n)
-                let pole = SCNCylinder(radius: 0.05, height: 0.45)
-                pole.firstMaterial?.diffuse.contents = NSColor.black.withAlphaComponent(0.6)
-                let p = SCNNode(geometry: pole); p.position.y = 0.22; g.addChildNode(p)
-                let t = SCNText(string: "\(number)", extrusionDepth: 0.02)
-                t.font = NSFont.boldSystemFont(ofSize: 1)
-                t.firstMaterial?.diffuse.contents = NSColor.white; t.firstMaterial?.lightingModel = .constant
-                let tn = SCNNode(geometry: t)
-                let (tmin, tmax) = tn.boundingBox
-                tn.pivot = SCNMatrix4MakeTranslation((tmax.x - tmin.x) / 2 + tmin.x, 0, 0)
-                tn.position.y = 1.1
-                tn.constraints = [SCNBillboardConstraint()]
-                g.addChildNode(tn)
-                let h = SCNSphere(radius: 0.7)
-                h.firstMaterial?.diffuse.contents = NSColor.white.withAlphaComponent(0.35); h.firstMaterial?.lightingModel = .constant
-                let hn = SCNNode(geometry: h); hn.position.y = 0.45; hn.name = "highlight"; g.addChildNode(hn)
-            case .pin:
-                let c = SCNCone(topRadius: 0.5, bottomRadius: 0, height: 1.4)
-                c.firstMaterial?.diffuse.contents = NSColor.systemOrange; c.firstMaterial?.lightingModel = .constant
-                let n = SCNNode(geometry: c); n.position.y = 0.7; g.addChildNode(n)
-                g.addChildNode(Self.ring(0.9, color: .white, name: "highlight"))
-            }
-            return g
-        }
-
-        static func ring(_ r: Double, color: NSColor, name: String?) -> SCNNode {
-            let t = SCNTorus(ringRadius: CGFloat(r), pipeRadius: 0.06)
-            t.firstMaterial?.diffuse.contents = color; t.firstMaterial?.lightingModel = .constant
-            let n = SCNNode(geometry: t); n.position.y = 0.05; n.name = name
-            return n
-        }
-
-        static func segment(_ a: SCNVector3, _ b: SCNVector3) -> SCNNode {
-            let d = SCNVector3(b.x - a.x, b.y - a.y, b.z - a.z)
-            let len = sqrt(d.x * d.x + d.y * d.y + d.z * d.z)
-            let c = SCNCylinder(radius: 0.08, height: len)
-            c.firstMaterial?.diffuse.contents = gold; c.firstMaterial?.lightingModel = .constant
-            let n = SCNNode(geometry: c)
-            n.position = SCNVector3((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2)
-            n.look(at: b, up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 1, 0))
-            return n
+            overlayRenderer.set(.init(markers: model.markers, selected: model.selected,
+                                      nodes: made.mapValues(\.node), lines: linesNode))
         }
 
         // MARK: Camera
@@ -326,10 +268,12 @@ struct World3DView: NSViewRepresentable {
         /// Camera south of the point looking north (north = away from you, east = right — like the map).
         func focus(_ x: Double, _ y: Double, _ z: Double) {
             guard let cam = camera, let builder else { return }
+            SCNTransaction.lock()
+            defer { SCNTransaction.unlock() }
             let p = builder.scenePoint(x: x, y: y, z: z)
             cam.position = SCNVector3(p.x, p.y + 14, p.z - 26)
             cam.look(at: SCNVector3(p.x, p.y + 1, p.z))
-            view?.defaultCameraController.target = SCNVector3(p.x, p.y + 1, p.z)
+            view?.cameraController.target = SCNVector3(p.x, p.y + 1, p.z)
         }
 
         func cameraWorld() -> (x: Double, y: Double)? {
@@ -340,15 +284,16 @@ struct World3DView: NSViewRepresentable {
 
         // MARK: Clicks
 
-        @objc func clicked(_ g: NSClickGestureRecognizer) {
+        func clicked(at p: CGPoint) {
             guard let v = view, let builder else { return }
-            let p = g.location(in: v)
             let hits = v.hitTest(p, options: [.categoryBitMask: WorldSceneBuilder.groundMask | WorldSceneBuilder.ghostMask,
                                               .searchMode: SCNHitTestSearchMode.closest.rawValue])
             guard let hit = hits.first else { return }
-            if hit.node.categoryBitMask & WorldSceneBuilder.ghostMask != 0, let name = hit.node.name, let id = UUID(uuidString: name) {
-                model.onMarker?(id)
-                return
+            if hit.node.categoryBitMask & WorldSceneBuilder.ghostMask != 0 {
+                // the marker's top node carries its ID
+                var n: SCNNode? = hit.node
+                while let cur = n, cur.name.flatMap(UUID.init(uuidString:)) == nil { n = cur.parent }
+                if let name = n?.name, let id = UUID(uuidString: name) { model.onMarker?(id); return }
             }
             let w = builder.worldPoint(hit.worldCoordinates)
             model.onGround?(w.x, w.y, w.z)
@@ -410,4 +355,202 @@ enum World3DData {
         }
         return out
     }
+}
+
+
+struct OverlayState {
+    var markers: [WorldMarker]
+    var selected: UUID?
+    /// Marker nodes, created on the main thread; the render thread only adds, moves and removes them
+    var nodes: [UUID: SCNNode]
+    /// Path lines (created on the main thread), nil when not shown
+    var lines: SCNNode?
+}
+
+/// Owns the marker nodes and changes them only inside SceneKit's per-frame callback, right before drawing.
+/// Nodes taken out of the scene (and replaced builders with their models) are kept alive for a while:
+/// SceneKit's renderer still refers to them for a few frames, and freeing them at once crashed it.
+final class OverlayRenderer: NSObject, SCNSceneRendererDelegate, @unchecked Sendable {
+    static let sky = NSColor(calibratedRed: 0.42, green: 0.55, blue: 0.70, alpha: 1)
+    static let gold = NSColor(calibratedRed: 1, green: 0.82, blue: 0.1, alpha: 1)
+    private let lock = NSLock()
+    private var pending: OverlayState?
+    private var pendingRoot: (SCNNode, WorldSceneBuilder)?
+    private var pendingWorld: (root: SCNNode, builder: WorldSceneBuilder, radius: Double)?
+    private var world: SCNNode?
+    /// Removed nodes and replaced builders, released `graveFrames` frames later
+    private var graveyard: [(frame: Int, item: AnyObject)] = []
+    private var frame = 0
+    private static let graveFrames = 120
+    private func bury(_ item: AnyObject?) { if let item { graveyard.append((frame, item)) } }
+    // render-thread state
+    private var overlay: SCNNode?
+    private var builder: WorldSceneBuilder?
+    private var last: OverlayState?
+    private var markerNodes: [UUID: (node: SCNNode, style: WorldMarker.Style)] = [:]
+    private var lines: SCNNode?
+
+    func set(_ st: OverlayState) { lock.lock(); pending = st; lock.unlock() }
+    /// The first scene: overlay root and world are already in it (not yet on screen).
+    func attach(_ root: SCNNode, world: SCNNode, builder: WorldSceneBuilder) {
+        lock.lock(); pendingRoot = (root, builder); self.world = world; lock.unlock()
+    }
+
+    /// A reloaded world: exchanged right before the next frame.
+    func swapWorld(_ root: SCNNode, builder: WorldSceneBuilder, radius: Double) {
+        lock.lock(); pendingWorld = (root, builder, radius); lock.unlock()
+    }
+
+    func renderer(_ renderer: SCNSceneRenderer, updateAtTime time: TimeInterval) {
+        lock.lock()
+        let root = pendingRoot, st = pending, newWorld = pendingWorld
+        pendingRoot = nil; pending = nil; pendingWorld = nil
+        let oldWorld = world
+        if newWorld != nil { world = newWorld?.root }
+        lock.unlock()
+        frame += 1
+        if let first = graveyard.first, frame - first.frame > Self.graveFrames {
+            graveyard.removeAll { frame - $0.frame > Self.graveFrames }
+        }
+        // Explicit transaction: the changes take effect now, not in a deferred flush after this frame
+        SCNTransaction.begin()
+        SCNTransaction.disableActions = true
+        defer { SCNTransaction.commit() }
+        if let nw = newWorld, let parent = oldWorld?.parent ?? overlay?.parent {
+            oldWorld?.removeFromParentNode()
+            bury(oldWorld); bury(builder)
+            parent.addChildNode(nw.root)
+            builder = nw.builder
+            renderer.scene?.fogStartDistance = CGFloat(nw.radius * 0.7)
+            renderer.scene?.fogEndDistance = CGFloat(nw.radius * 1.5)
+        }
+        if let root {
+            bury(builder); bury(overlay); markerNodes.values.forEach { bury($0.node) }; bury(lines)
+            overlay = root.0; builder = root.1
+            markerNodes = [:]; lines = nil
+        }
+        if let st { last = st }   // kept until a scene is there to show it
+        guard let builder, let overlay, let state = last, st != nil || root != nil || newWorld != nil else { return }
+        apply(state, builder, overlay)
+    }
+
+
+        private func apply(_ st: OverlayState, _ builder: WorldSceneBuilder, _ overlay: SCNNode) {
+            let ids = Set(st.markers.map(\.id))
+            for (id, entry) in markerNodes where !ids.contains(id) { entry.node.removeFromParentNode(); bury(entry.node); markerNodes[id] = nil }
+            for m in st.markers {
+                guard let made = st.nodes[m.id] else { continue }
+                if markerNodes[m.id]?.node !== made {
+                    markerNodes[m.id]?.node.removeFromParentNode(); bury(markerNodes[m.id]?.node)
+                    overlay.addChildNode(made)
+                    markerNodes[m.id] = (made, m.style)
+                }
+                let n = made
+                n.position = builder.scenePoint(x: m.x, y: m.y, z: m.z)
+                n.eulerAngles.y = CGFloat(m.o)
+                let selected = m.id == st.selected
+                n.childNode(withName: "highlight", recursively: true)?.isHidden = !selected
+            }
+            // Lines between consecutive points
+            if lines !== st.lines {
+                lines?.removeFromParentNode(); bury(lines)
+                if let l = st.lines { overlay.addChildNode(l) }
+                lines = st.lines
+            }
+        }
+
+        /// Builds a marker node (main thread).
+        static func makeMarker(_ m: WorldMarker, _ builder: WorldSceneBuilder) -> SCNNode {
+            let g = SCNNode()
+            switch m.style {
+            case .model(let kind, let display):
+                if let model = builder.spawnNode(.init(kind: kind == .creature ? .creature : .gameObject, displayID: display,
+                                                       x: builder.center.x, y: builder.center.y, z: builder.center.z, orientation: 0),
+                                                 mask: WorldSceneBuilder.ghostMask) {
+                    model.position = SCNVector3(0, 0, 0); model.eulerAngles = SCNVector3(0, 0, 0)
+                    g.addChildNode(model)
+                } else {
+                    let c = SCNCylinder(radius: 0.4, height: 2); c.firstMaterial?.diffuse.contents = Self.gold
+                    let n = SCNNode(geometry: c); n.position.y = 1; g.addChildNode(n)
+                }
+                let (bmin, bmax) = g.boundingBox
+                let r = max(0.8, Double(max(bmax.x - bmin.x, bmax.z - bmin.z)) * 0.6)
+                g.addChildNode(Self.ring(r, color: Self.gold, name: nil))
+                g.addChildNode(Self.ring(r + 0.25, color: .white, name: "highlight"))
+                let arrow = SCNCone(topRadius: 0, bottomRadius: 0.18, height: 0.6)
+                arrow.firstMaterial?.diffuse.contents = Self.gold; arrow.firstMaterial?.lightingModel = .constant
+                let a = SCNNode(geometry: arrow); a.eulerAngles.x = .pi / 2; a.position = SCNVector3(0, 0.1, CGFloat(r + 0.35))
+                g.addChildNode(a)
+            case .pathPoint(let number):
+                let s = SCNSphere(radius: 0.45)
+                s.firstMaterial?.diffuse.contents = number == 1 ? NSColor.systemGreen : Self.gold
+                s.firstMaterial?.lightingModel = .constant
+                let n = SCNNode(geometry: s); n.position.y = 0.45; g.addChildNode(n)
+                let pole = SCNCylinder(radius: 0.05, height: 0.45)
+                pole.firstMaterial?.diffuse.contents = NSColor.black.withAlphaComponent(0.6)
+                let p = SCNNode(geometry: pole); p.position.y = 0.22; g.addChildNode(p)
+                let t = SCNText(string: "\(number)", extrusionDepth: 0.02)
+                t.font = NSFont.boldSystemFont(ofSize: 1)
+                t.firstMaterial?.diffuse.contents = NSColor.white; t.firstMaterial?.lightingModel = .constant
+                let tn = SCNNode(geometry: t)
+                let (tmin, tmax) = tn.boundingBox
+                tn.pivot = SCNMatrix4MakeTranslation((tmax.x - tmin.x) / 2 + tmin.x, 0, 0)
+                tn.position.y = 1.1
+                tn.constraints = [SCNBillboardConstraint()]
+                g.addChildNode(tn)
+                let h = SCNSphere(radius: 0.7)
+                h.firstMaterial?.diffuse.contents = NSColor.white.withAlphaComponent(0.35); h.firstMaterial?.lightingModel = .constant
+                let hn = SCNNode(geometry: h); hn.position.y = 0.45; hn.name = "highlight"; g.addChildNode(hn)
+            case .pin:
+                let c = SCNCone(topRadius: 0.5, bottomRadius: 0, height: 1.4)
+                c.firstMaterial?.diffuse.contents = NSColor.systemOrange; c.firstMaterial?.lightingModel = .constant
+                let n = SCNNode(geometry: c); n.position.y = 0.7; g.addChildNode(n)
+                g.addChildNode(Self.ring(0.9, color: .white, name: "highlight"))
+            }
+            g.name = m.id.uuidString
+            g.enumerateHierarchy { c, _ in c.categoryBitMask = WorldSceneBuilder.ghostMask }
+            return g
+        }
+
+        /// Path lines between consecutive points (main thread).
+        static func makeLines(_ markers: [WorldMarker], _ builder: WorldSceneBuilder) -> SCNNode? {
+            let pts = markers.filter { if case .pathPoint = $0.style { return true }; return false }
+            guard pts.count > 1 else { return nil }
+            let l = SCNNode()
+            for (a, b) in zip(pts, pts.dropFirst()) {
+                l.addChildNode(segment(builder.scenePoint(x: a.x, y: a.y, z: a.z + 0.4), builder.scenePoint(x: b.x, y: b.y, z: b.z + 0.4)))
+            }
+            l.enumerateHierarchy { c, _ in c.categoryBitMask = WorldSceneBuilder.spawnMask }
+            return l
+        }
+
+        static func ring(_ r: Double, color: NSColor, name: String?) -> SCNNode {
+            let t = SCNTorus(ringRadius: CGFloat(r), pipeRadius: 0.06)
+            t.firstMaterial?.diffuse.contents = color; t.firstMaterial?.lightingModel = .constant
+            let n = SCNNode(geometry: t); n.position.y = 0.05; n.name = name
+            return n
+        }
+
+        static func segment(_ a: SCNVector3, _ b: SCNVector3) -> SCNNode {
+            let d = SCNVector3(b.x - a.x, b.y - a.y, b.z - a.z)
+            let len = sqrt(d.x * d.x + d.y * d.y + d.z * d.z)
+            let c = SCNCylinder(radius: 0.08, height: len)
+            c.firstMaterial?.diffuse.contents = gold; c.firstMaterial?.lightingModel = .constant
+            let n = SCNNode(geometry: c)
+            n.position = SCNVector3((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2)
+            n.look(at: b, up: SCNVector3(0, 1, 0), localFront: SCNVector3(0, 1, 0))
+            return n
+        }
+
+}
+
+
+/// Serial queue for world preparation; a newer request makes older waiting ones skip.
+enum WorldPrepareQueue {
+    static let queue = DispatchQueue(label: "ch.azerothcore.builder.world-prepare", qos: .userInitiated)
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var latest = 0
+
+    static func newTicket() -> Int { lock.lock(); defer { lock.unlock() }; latest += 1; return latest }
+    static func isCurrent(_ t: Int) -> Bool { lock.lock(); defer { lock.unlock() }; return t == latest }
 }
