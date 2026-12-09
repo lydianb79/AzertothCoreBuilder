@@ -46,7 +46,7 @@ struct RecordEditorView: View {
                 }
                 .frame(minWidth: 440, maxWidth: .infinity, maxHeight: .infinity)
                 .layoutPriority(1)
-                if showPreview {
+                if showPreview && previewFits {
                     PreviewPanel(model: model)
                         .frame(minWidth: 240, idealWidth: 280, maxWidth: 420, maxHeight: .infinity, alignment: .top)
                         .background(.black.opacity(0.25))
@@ -68,7 +68,28 @@ struct RecordEditorView: View {
         } message: {
             Text("This removes the template\(model.def.extensions.isEmpty ? "" : ", its addon rows") and owned rows (models, vendor items, quest relations)\(spawnCount > 0 ? " and all \(spawnCount) world spawns" : ""). The SQL is recorded in the Change Log.")
         }
-        .onChange(of: model.id) { tab = .properties }
+        .onChange(of: model.id) { if !isAvailable(tab) { tab = .properties } }
+    }
+
+    /// Tabs with their own side-by-side panes need the room — the preview only shows where it helps.
+    private var previewFits: Bool {
+        switch tab {
+        case .properties, .stock, .related: return true
+        default: return false
+        }
+    }
+
+    /// Keep the open tab when browsing to another record, if that record has it too.
+    private func isAvailable(_ t: EditorTab) -> Bool {
+        switch t {
+        case .properties, .sql: return true
+        case .script: return model.smart != nil
+        case .gossip: return model.gossip != nil
+        case .trainer: return model.trainer != nil
+        case .stock: return model.isStockRecord
+        case .related(let id): return model.related[id] != nil
+        case .spawns: return model.def.spawnTable != nil
+        }
     }
 
     // MARK: Header
@@ -163,6 +184,15 @@ struct RecordEditorView: View {
 
     @ViewBuilder
     private var content: some View {
+        if tab == .properties {
+            PropertiesView(model: model)
+        } else {
+            tabContent.id(model.id)
+        }
+    }
+
+    @ViewBuilder
+    private var tabContent: some View {
         switch tab {
         case .properties:
             PropertiesView(model: model)
@@ -225,7 +255,7 @@ struct RecordEditorView: View {
             Button {
                 showPreview.toggle()
             } label: { Label("Preview", systemImage: "sidebar.trailing") }
-            .help("Toggle preview")
+            .help("Show or hide the preview (shown on the Properties, table and Stock Diff tabs)")
         }
     }
 
@@ -267,10 +297,13 @@ struct PropertiesView: View {
     @State private var collapsed: Set<String> = []
     @State private var initialized = false
     @State private var filter = ""
+    /// Width available for the sections — decides 2 vs 1 field columns without laying out twice.
+    @State private var width: CGFloat = 900
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            // Lazy: sections below the fold are only built when scrolled to
+            LazyVStack(alignment: .leading, spacing: 14) {
                 HStack {
                     Image(systemName: "line.3.horizontal.decrease.circle").foregroundStyle(.secondary)
                     TextField("Filter fields", text: $filter).textFieldStyle(.plain)
@@ -282,7 +315,7 @@ struct PropertiesView: View {
 
                 ForEach(model.def.sections.map(adjusted)) { section in
                     if let schema = model.schema {
-                        SectionCard(section: section, schema: schema, collapsed: $collapsed, filter: filter,
+                        SectionCard(section: section, schema: schema, collapsed: $collapsed, filter: filter, singleColumn: width < 760,
                                     binding: { model.binding($0) }, sibling: { model.value($0) },
                                     stockValue: { model.stockValue($0) }, revertToStock: { model.revertToStock(column: $0) })
                     }
@@ -290,7 +323,7 @@ struct PropertiesView: View {
                 ForEach(model.def.extensions) { ext in
                     if let e = model.extensions[ext.table] {
                         ForEach(ext.sections) { section in
-                            SectionCard(section: section, schema: e.schema, collapsed: $collapsed, filter: filter,
+                            SectionCard(section: section, schema: e.schema, collapsed: $collapsed, filter: filter, singleColumn: width < 760,
                                         badge: e.existed ? nil : ext.table,
                                         binding: { model.extBinding(ext.table, $0) }, sibling: { model.value($0) },
                                         stockValue: { model.extensionStockValue(ext.table, $0) },
@@ -302,7 +335,7 @@ struct PropertiesView: View {
                     let other = otherFields(schema)
                     if !other.isEmpty {
                         SectionCard(section: SectionSpec(title: "Other Columns", icon: "tablecells", fields: other, collapsedByDefault: true),
-                                    schema: schema, collapsed: $collapsed, filter: filter,
+                                    schema: schema, collapsed: $collapsed, filter: filter, singleColumn: width < 760,
                                     binding: { model.binding($0) }, sibling: { model.value($0) })
                     }
                 }
@@ -311,6 +344,7 @@ struct PropertiesView: View {
             .frame(maxWidth: 1100, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = min($0, 1100) }
         .onAppear {
             guard !initialized else { return }
             initialized = true
@@ -344,6 +378,7 @@ struct SectionCard: View {
     let schema: TableSchema
     @Binding var collapsed: Set<String>
     var filter: String = ""
+    var singleColumn = false
     var badge: String? = nil
     let binding: (String) -> Binding<SQLValue>
     let sibling: (String) -> SQLValue
@@ -383,10 +418,7 @@ struct SectionCard: View {
 
                 if !isCollapsed {
                     // Two columns when there is room, one column on narrow windows
-                    ViewThatFits(in: .horizontal) {
-                        grid(f, columns: section.columns)
-                        grid(f, columns: 1)
-                    }
+                    grid(f, columns: singleColumn ? 1 : section.columns)
                 }
             }
             .card()

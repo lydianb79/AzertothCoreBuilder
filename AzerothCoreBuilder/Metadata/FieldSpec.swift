@@ -144,6 +144,8 @@ struct ListColumn: Sendable, Identifiable {
     let label: String
     var kind: FieldKind = .auto
     var width: CGFloat? = nil
+    /// Shown as "lo–hi" together with this column (e.g. minlevel–maxlevel)
+    var upper: String? = nil
     var id: String { column }
 }
 

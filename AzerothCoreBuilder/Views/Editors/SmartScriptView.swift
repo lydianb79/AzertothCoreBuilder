@@ -21,7 +21,7 @@ struct SmartScriptView: View {
                 if !issues.isEmpty { issueBanner(issues) }
                 rules
             }
-            .frame(minWidth: 420, idealWidth: 560, maxHeight: .infinity, alignment: .top)
+            .frame(minWidth: 380, idealWidth: 520, maxHeight: .infinity, alignment: .top)
 
             Group {
                 if let id = selection, smart.rows.contains(where: { $0.id == id }) {
@@ -32,7 +32,7 @@ struct SmartScriptView: View {
                                    message: "Each rule is: WHEN something happens → DO an action → ON a target.")
                 }
             }
-            .frame(minWidth: 340, idealWidth: 400, maxHeight: .infinity, alignment: .top)
+            .frame(minWidth: 320, idealWidth: 380, maxHeight: .infinity, alignment: .top)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

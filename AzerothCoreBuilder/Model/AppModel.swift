@@ -141,6 +141,8 @@ final class AppModel {
     let tiles = TileCache()
     @ObservationIgnored lazy var stock = StockReference(app: self)
     let icons = IconCache()
+    /// Which templates are spawned in which zone (for the zone filters), built on first use.
+    let spawnZones = SpawnZones()
     var toast: Toast?
 
     /// The app's model, for views AppKit lays out without the SwiftUI environment (table cells).
@@ -187,6 +189,7 @@ final class AppModel {
 
     func connect(_ profile: ConnectionProfile, password: String) async {
         state = .connecting
+        spawnZones.reset()
         var profile = profile
         profile.password = password.isEmpty ? nil : password
         saveProfile(profile)

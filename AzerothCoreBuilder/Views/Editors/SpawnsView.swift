@@ -258,8 +258,8 @@ struct SpawnsView: View {
                 EmptyStateView(symbol: "mappin.slash", title: "Save first", message: "Save this \(def.kind.singular.lowercased()) before placing it in the world.")
             } else if let model {
                 HSplitView {
-                    list(model).frame(minWidth: 380, maxHeight: .infinity, alignment: .top)
-                    detail(model).frame(minWidth: 340, idealWidth: 380, maxHeight: .infinity, alignment: .top)
+                    list(model).frame(minWidth: 360, maxHeight: .infinity, alignment: .top)
+                    detail(model).frame(minWidth: 320, idealWidth: 360, maxHeight: .infinity, alignment: .top)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {

@@ -26,10 +26,7 @@ enum Definitions {
         nameColumn: "name",
         subtitleColumn: "subname",
         listColumns: [
-            ListColumn(column: "minlevel", label: "Min Lvl", width: 56),
-            ListColumn(column: "maxlevel", label: "Max Lvl", width: 56),
-            ListColumn(column: "rank", label: "Rank", kind: .enumeration(GameEnums.creatureRank), width: 80),
-            ListColumn(column: "type", label: "Type", kind: .enumeration(GameEnums.creatureType), width: 90),
+            ListColumn(column: "minlevel", label: "Level", width: 52, upper: "maxlevel"),
         ],
         sections: [
             SectionSpec(title: "Identity", icon: "person.text.rectangle", fields: [
@@ -189,10 +186,8 @@ enum Definitions {
         primaryKey: "entry",
         nameColumn: "name",
         listColumns: [
-            ListColumn(column: "Quality", label: "Quality", kind: .enumeration(GameEnums.itemQuality), width: 80),
-            ListColumn(column: "ItemLevel", label: "iLvl", width: 44),
-            ListColumn(column: "RequiredLevel", label: "Req", width: 40),
-            ListColumn(column: "InventoryType", label: "Slot", kind: .enumeration(GameEnums.inventoryType), width: 100),
+            ListColumn(column: "ItemLevel", label: "iLvl", width: 38),
+            ListColumn(column: "RequiredLevel", label: "Req", width: 34),
         ],
         sections: [
             SectionSpec(title: "Identity", icon: "tag.fill", fields: [
@@ -325,9 +320,8 @@ enum Definitions {
         primaryKey: "ID",
         nameColumn: "LogTitle",
         listColumns: [
-            ListColumn(column: "QuestLevel", label: "Level", width: 48),
-            ListColumn(column: "MinLevel", label: "Min", width: 40),
-            ListColumn(column: "QuestInfoID", label: "Type", kind: .enumeration(GameEnums.questInfo), width: 80),
+            ListColumn(column: "QuestLevel", label: "Level", width: 42),
+            ListColumn(column: "MinLevel", label: "Min", width: 34),
         ],
         sections: [
             SectionSpec(title: "Quest Text", icon: "text.book.closed.fill", fields: [
@@ -459,8 +453,7 @@ enum Definitions {
         primaryKey: "entry",
         nameColumn: "name",
         listColumns: [
-            ListColumn(column: "type", label: "Type", kind: .enumeration(GameEnums.gameObjectType), width: 110),
-            ListColumn(column: "displayId", label: "Display", width: 60),
+
         ],
         sections: [
             SectionSpec(title: "Identity", icon: "cube.fill", fields: [

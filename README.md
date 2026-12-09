@@ -27,6 +27,7 @@ World DB `acore_world`, characters DB `acore_characters`. Passwords are saved wi
 
 - **Schema-driven editors**: the app reads `information_schema` at runtime, so it follows schema changes across AzerothCore versions. Columns it doesn't know about still appear under *Other Columns*. Related tables missing from the database are simply hidden.
 - Friendly fields: enum pickers, flag checkboxes (NPC flags, unit flags, item flags…), gold/silver/copper money fields, item subclass that follows the class, game object `Data0–23` labeled per type.
+- **Browsing**: every list can be sorted by clicking a column header and narrowed with filters: creatures by zone, level, type, rank, role (vendor, trainer, quest giver …) and script; items by quality, class, subclass, slot, item level and required level; quests by zone, level, type and repeatable/daily/weekly; game objects by zone and type. Zones come from the WoW client's terrain, because AzerothCore leaves most spawns' zone empty (needs the client folder; the index builds in a few seconds after connecting).
 - Reference fields show the linked name, jump to it on click, and have a search picker.
 - Related tables edited as grids: models, loot, vendor items, quest starters/enders, equipment, spells, resistances, item containers, "dropped by", "sold by", quest addon/offer/request text.
 - Live previews: an in-game-style item tooltip, a creature nameplate card, and a quest-log page.

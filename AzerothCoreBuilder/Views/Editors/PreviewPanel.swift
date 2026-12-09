@@ -398,7 +398,7 @@ struct GameObjectCard: View {
         let type = i("type")
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                IconTile(symbol: "cube.transparent.fill", color: .teal, size: 34)
+                GameObjectTypeIcon(type: type, size: 34)
                 VStack(alignment: .leading) {
                     Text(model.displayName).wowHeadline()
                     Text(GameEnums.gameObjectType.name(for: type) ?? "Type \(type)").foregroundStyle(.secondary)
@@ -420,5 +420,22 @@ struct GameObjectCard: View {
             }
         }
         .card(padding: 12)
+    }
+}
+
+
+/// Icon for a game object type (chest, door, mailbox …) — real WoW icons when the client is set.
+struct GameObjectTypeIcon: View {
+    let type: Int64
+    var size: CGFloat = 34
+    static let icons: [Int64: String] = [
+        0: "INV_Misc_Key_03", 1: "INV_Misc_Gear_08", 2: "INV_Misc_Note_01", 3: "INV_Box_02", 5: "INV_Misc_Gear_01",
+        6: "Spell_Fire_FlameBolt", 7: "INV_Misc_Gear_01", 8: "INV_Misc_Rune_01", 9: "INV_Misc_Book_09", 10: "INV_Misc_Gear_08",
+        11: "Ability_Mount_Gryphon_01", 15: "Ability_Mount_Gryphon_01", 18: "INV_Misc_Rune_01", 19: "INV_Letter_15",
+        22: "INV_Misc_Rune_01", 25: "INV_Misc_Food_15", 33: "INV_Crate_04",
+    ]
+    var body: some View {
+        let image = WowAssets.shared.icons?.icon(Self.icons[type] ?? "INV_Box_01")
+        WowIconSlot(image: image, symbol: "cube.fill", tint: .teal, size: size)
     }
 }

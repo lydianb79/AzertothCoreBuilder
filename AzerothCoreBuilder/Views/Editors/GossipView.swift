@@ -21,9 +21,9 @@ struct GossipView: View {
             } else {
                 HSplitView {
                     GossipPreview(gossip: gossip, npcName: model.displayName, menu: current, path: $path, root: root, selected: $selectedOption)
-                        .frame(minWidth: 320, idealWidth: 400, maxHeight: .infinity, alignment: .top)
+                        .frame(minWidth: 300, idealWidth: 380, maxHeight: .infinity, alignment: .top)
                     editor
-                        .frame(minWidth: 420, maxHeight: .infinity, alignment: .top)
+                        .frame(minWidth: 380, maxHeight: .infinity, alignment: .top)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }

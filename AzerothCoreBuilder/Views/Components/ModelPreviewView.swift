@@ -175,7 +175,7 @@ struct ModelPreviewCard: View {
             }
         }
         .task(id: "\(kind)-\(displayID)-\(app.models != nil)-\(equipItemIDs)") { await load() }
-        .onChange(of: displayIDs) { if index >= displayIDs.count { index = 0 } }
+        .onChange(of: displayIDs) { index = 0 }
     }
 
     /// Common animations first (Stand, Walk, Run, attacks, emotes …), then the rest alphabetically.
