@@ -43,6 +43,7 @@
 		A621443AAC07D5A68E848323 /* GossipView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFB14EF2038996570EBCBFF6 /* GossipView.swift */; };
 		A99A5BD05929475EC664FCC4 /* HealthCheckView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F6C96468F2ADB5D81DFDE34 /* HealthCheckView.swift */; };
 		ADBB78AC8F85E90C75D34B73 /* StockDiffView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39E015F2041D85961866A2A1 /* StockDiffView.swift */; };
+		AE547409058AAC112C152A90 /* QuestChainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F90D8E17E750E53428868C37 /* QuestChainView.swift */; };
 		B003BA830A68909AA0B0E564 /* ToolViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D82307155E3B3A8CF51A6AB /* ToolViews.swift */; };
 		B05B53F0286C6DFD72E57F8C /* StockReference.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4599EA3C4B54502EFC12528F /* StockReference.swift */; };
 		B3E19ADF2CD04FFE53CC5737 /* WorldDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98A1110CEEA4BA27E70068BF /* WorldDatabase.swift */; };
@@ -126,6 +127,7 @@
 		E3A7C35CD4E65630104CF7F7 /* RecordEditorModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordEditorModel.swift; sourceTree = "<group>"; };
 		F0990C90EBA12AE1194F8306 /* SmartMeta.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartMeta.swift; sourceTree = "<group>"; };
 		F5C479A237B3015020066FB6 /* Definitions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Definitions.swift; sourceTree = "<group>"; };
+		F90D8E17E750E53428868C37 /* QuestChainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuestChainView.swift; sourceTree = "<group>"; };
 		FBFEA5DB364099AAB145CADA /* MPQArchive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MPQArchive.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -185,6 +187,7 @@
 				AFB14EF2038996570EBCBFF6 /* GossipView.swift */,
 				A810D1A0C43667953BE62988 /* PlacementView.swift */,
 				15EF027ED5B9533EC6E6DC39 /* PreviewPanel.swift */,
+				F90D8E17E750E53428868C37 /* QuestChainView.swift */,
 				D576B567E34BDF1B02E324A5 /* RecordEditorView.swift */,
 				8B69575E54D6C11403A60500 /* RelatedGridView.swift */,
 				9F62A0747643B14C02340474 /* SmartScriptView.swift */,
@@ -375,6 +378,7 @@
 				BD7C5C80BEF2BCA5A4CEC841 /* PathsView.swift in Sources */,
 				238D2D307B2B9595F13A47DA /* PlacementView.swift in Sources */,
 				876A8E93C5082778AECC7F12 /* PreviewPanel.swift in Sources */,
+				AE547409058AAC112C152A90 /* QuestChainView.swift in Sources */,
 				2225377965DC91A75C6FF05F /* RecordEditorModel.swift in Sources */,
 				D098AD068BD371FE85FFA8C8 /* RecordEditorView.swift in Sources */,
 				9148E4E84517A55870343072 /* RelatedGridView.swift in Sources */,

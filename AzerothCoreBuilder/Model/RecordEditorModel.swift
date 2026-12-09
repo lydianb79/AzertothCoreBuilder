@@ -42,6 +42,9 @@ final class RecordEditorModel: Identifiable {
     /// Set when the model was built by `duplicate`, so `load()` keeps the copied values.
     private var prepared = false
 
+    /// Increases after every successful save (views that show database state refresh on it).
+    var saveCount = 0
+
     /// Spawn table entry column, resolved from the schema on load (id or legacy id1).
     var spawnEntryColumn: String?
 
@@ -390,6 +393,7 @@ final class RecordEditorModel: Identifiable {
             if smart?.isDirty == true { reloads.append("reload smart_scripts") }
             for e in subEditors { reloads += e.reloadCommands }
 
+            saveCount += 1
             app.journal.add(ChangeEntry(title: "\(wasNew ? "Created" : "Updated") \(def.kind.singular.lowercased()) \(displayName) (\(recordID))",
                                         kind: def.kind, entityID: recordID, sql: statements.joined(separator: "\n"),
                                         database: db.worldName))
