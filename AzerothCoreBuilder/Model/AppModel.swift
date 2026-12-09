@@ -178,7 +178,6 @@ final class AppModel {
 
     func deleteProfile(_ p: ConnectionProfile) {
         profiles.removeAll { $0.id == p.id }
-        Keychain.delete(p.passwordKey); Keychain.delete(p.soapPasswordKey)
         if profiles.isEmpty { profiles = [ConnectionProfile()] }
         if activeProfile.id == p.id { activeProfile = profiles[0] }
         if let d = try? JSONEncoder().encode(profiles) { UserDefaults.standard.set(d, forKey: profilesKey) }
@@ -188,8 +187,9 @@ final class AppModel {
 
     func connect(_ profile: ConnectionProfile, password: String) async {
         state = .connecting
+        var profile = profile
+        profile.password = password.isEmpty ? nil : password
         saveProfile(profile)
-        Keychain.set(password, for: profile.passwordKey)
         activeProfile = profile
         UserDefaults.standard.set(profile.id.uuidString, forKey: "lastProfile")
         let conn = MySQLConnection(config: .init(host: profile.host, port: profile.port, user: profile.user,
@@ -225,7 +225,7 @@ final class AppModel {
     var soap: SOAPClient? {
         guard activeProfile.soapEnabled, !activeProfile.soapUser.isEmpty else { return nil }
         return SOAPClient(host: activeProfile.soapHost, port: activeProfile.soapPort,
-                          user: activeProfile.soapUser, password: Keychain.get(activeProfile.soapPasswordKey))
+                          user: activeProfile.soapUser, password: activeProfile.soapPassword ?? "")
     }
 
     /// Runs reload commands after a save. Silently skipped when SOAP is not configured.

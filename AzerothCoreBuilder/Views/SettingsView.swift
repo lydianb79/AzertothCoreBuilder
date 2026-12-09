@@ -51,12 +51,12 @@ private struct ServerSettings: View {
         .formStyle(.grouped)
         .onAppear {
             profile = app.activeProfile
-            soapPassword = Keychain.get(profile.soapPasswordKey)
+            soapPassword = profile.soapPassword ?? ""
         }
     }
 
     private func save() {
-        Keychain.set(soapPassword, for: profile.soapPasswordKey)
+        profile.soapPassword = soapPassword.isEmpty ? nil : soapPassword
         Prefs.autoReload = autoReload
         app.saveProfile(profile)
         app.show(.success, "Server settings saved")

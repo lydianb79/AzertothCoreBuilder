@@ -22,7 +22,7 @@ struct ConnectView: View {
             guard !loaded else { return }
             loaded = true
             profile = app.activeProfile
-            password = Keychain.get(profile.passwordKey)
+            password = profile.password ?? ""
         }
     }
 
@@ -89,7 +89,7 @@ struct ConnectView: View {
                 if app.profiles.count > 1 {
                     Menu {
                         ForEach(app.profiles) { p in
-                            Button(p.name) { profile = p; password = Keychain.get(p.passwordKey) }
+                            Button(p.name) { profile = p; password = p.password ?? "" }
                         }
                     } label: { Label("Profiles", systemImage: "person.2.crop.square.stack") }
                     .fixedSize()

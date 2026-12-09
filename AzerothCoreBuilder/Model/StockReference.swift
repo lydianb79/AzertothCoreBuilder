@@ -168,7 +168,7 @@ final class StockReference {
         progress = 0
         log = []
         let profile = app.activeProfile
-        let password = Keychain.get(profile.passwordKey)
+        let password = profile.password ?? ""
         let accessing = src.startAccessingSecurityScopedResource()
         defer { if accessing { src.stopAccessingSecurityScopedResource() } }
 

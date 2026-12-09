@@ -17,35 +17,12 @@ struct ConnectionProfile: Codable, Identifiable, Hashable, Sendable {
     var soapPort = 7878
     var soapUser = ""
 
-    var passwordKey: String { "mysql-\(id.uuidString)" }
-    var soapPasswordKey: String { "soap-\(id.uuidString)" }
+    /// Stored with the profile in the app's preferences (not the Keychain) — these are
+    /// local development server passwords, and the Keychain re-prompts after every rebuild.
+    var password: String?
+    var soapPassword: String?
 }
 
-enum Keychain {
-    private static let service = "ch.azerothcore.builder"
-
-    static func set(_ value: String, for account: String) {
-        let base: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecAttrAccount: account]
-        SecItemDelete(base as CFDictionary)
-        guard !value.isEmpty else { return }
-        var add = base
-        add[kSecValueData] = Data(value.utf8)
-        SecItemAdd(add as CFDictionary, nil)
-    }
-
-    static func get(_ account: String) -> String {
-        let q: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecAttrAccount: account,
-                                  kSecReturnData: true, kSecMatchLimit: kSecMatchLimitOne]
-        var out: CFTypeRef?
-        guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let d = out as? Data else { return "" }
-        return String(decoding: d, as: UTF8.self)
-    }
-
-    static func delete(_ account: String) {
-        let q: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecAttrAccount: account]
-        SecItemDelete(q as CFDictionary)
-    }
-}
 
 // MARK: - SOAP
 

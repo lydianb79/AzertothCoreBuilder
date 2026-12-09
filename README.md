@@ -21,7 +21,7 @@ Requires macOS 15+. No third-party dependencies (the app includes its own MySQL 
 ## Connecting (Docker install)
 
 Host `127.0.0.1`, port `3306`, user `root`, password = `DOCKER_DB_ROOT_PASSWORD` from your `.env` (default `password`).
-World DB `acore_world`, characters DB `acore_characters`. Passwords are stored in the macOS Keychain.
+World DB `acore_world`, characters DB `acore_characters`. Passwords are saved with the connection profile in the app's preferences (no Keychain prompts).
 
 ## Features
 
