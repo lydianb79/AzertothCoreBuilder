@@ -17,6 +17,10 @@ struct AzerothCoreBuilderApp: App {
         .commands {
             CommandGroup(replacing: .newItem) {}
             CommandMenu("Database") {
+                Button("Quick Search…") { app.showQuickSearch = true }
+                    .keyboardShortcut("k", modifiers: .command)
+                    .disabled(!app.isConnected)
+                Divider()
                 Button("Disconnect") { Task { await app.disconnect() } }
                     .disabled(!app.isConnected)
                 Divider()

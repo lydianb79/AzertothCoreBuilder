@@ -126,6 +126,8 @@ final class AppModel {
     var selection: [EntityKind: Int64] = [:]
     /// Incremented to ask lists to reload (after save/delete).
     var listRevision = 0
+    /// ⌘K quick search sheet
+    var showQuickSearch = false
 
     // Data
     let journal = ChangeJournal()

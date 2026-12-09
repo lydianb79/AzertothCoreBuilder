@@ -33,6 +33,7 @@ struct MainView: View {
             detail
                 .background(WowBackground())
         }
+        .sheet(isPresented: $app.showQuickSearch) { QuickSearchView() }
     }
 
     private func sectionHeader(_ t: String) -> some View {

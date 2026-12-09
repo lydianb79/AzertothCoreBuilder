@@ -26,6 +26,7 @@
 		57533892A6B07C98FB5040F2 /* WowTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 762EAC678315C6642D407595 /* WowTheme.swift */; };
 		5A784F7111D85F726A222886 /* Definitions.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5C479A237B3015020066FB6 /* Definitions.swift */; };
 		5FD995D9D58C7C487FF2CF00 /* ModuleExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0106604225501AE130617755 /* ModuleExporter.swift */; };
+		64FAC58FA08771C175CE6C3D /* QuickSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43C07559A8C047BF13B08FA8 /* QuickSearch.swift */; };
 		776E84E6AE0DCF787003B889 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 894CEC6DB01EB1589FF6DE70 /* Theme.swift */; };
 		77EA33482790F70EA2D9DF2F /* ModelPreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3076FAEB62A9A3A87F23FCA2 /* ModelPreviewView.swift */; };
 		81747C14A2E4927B1906091C /* MySQLConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D36585B394DD9F208D7F467 /* MySQLConnection.swift */; };
@@ -87,6 +88,7 @@
 		396B284C7EDEB2B8A2F77B11 /* EntityWorkspace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntityWorkspace.swift; sourceTree = "<group>"; };
 		39E015F2041D85961866A2A1 /* StockDiffView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockDiffView.swift; sourceTree = "<group>"; };
 		3B119B4522E0096D5914A112 /* ListFilters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListFilters.swift; sourceTree = "<group>"; };
+		43C07559A8C047BF13B08FA8 /* QuickSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickSearch.swift; sourceTree = "<group>"; };
 		4599EA3C4B54502EFC12528F /* StockReference.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockReference.swift; sourceTree = "<group>"; };
 		4C9520AA9554686DC9906CED /* M2Animation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = M2Animation.swift; sourceTree = "<group>"; };
 		532D3A4F655776786E8D1D81 /* ConnectView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectView.swift; sourceTree = "<group>"; };
@@ -145,6 +147,7 @@
 				0769BEF558B51019E0D3478F /* MainView.swift */,
 				30FDFB15D39F54204196812B /* ModuleExportView.swift */,
 				C4678976E035856510D88C96 /* PathsView.swift */,
+				43C07559A8C047BF13B08FA8 /* QuickSearch.swift */,
 				9F11E15BFB9BA377D15B9E45 /* SettingsView.swift */,
 				39E015F2041D85961866A2A1 /* StockDiffView.swift */,
 				6D82307155E3B3A8CF51A6AB /* ToolViews.swift */,
@@ -383,6 +386,7 @@
 				238D2D307B2B9595F13A47DA /* PlacementView.swift in Sources */,
 				876A8E93C5082778AECC7F12 /* PreviewPanel.swift in Sources */,
 				AE547409058AAC112C152A90 /* QuestChainView.swift in Sources */,
+				64FAC58FA08771C175CE6C3D /* QuickSearch.swift in Sources */,
 				2225377965DC91A75C6FF05F /* RecordEditorModel.swift in Sources */,
 				D098AD068BD371FE85FFA8C8 /* RecordEditorView.swift in Sources */,
 				9148E4E84517A55870343072 /* RelatedGridView.swift in Sources */,
