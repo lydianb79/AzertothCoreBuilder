@@ -81,7 +81,11 @@ enum FieldKind: Sendable {
     /// Milliseconds displayed with a unit.
     case milliseconds
     case seconds
+    /// A display ID with a visual picker (3D thumbnails / item icons)
+    case display(DisplayCatalog)
 }
+
+enum DisplayCatalog: Sendable { case creature, gameObject, item }
 
 struct FieldSpec: Sendable, Identifiable {
     let column: String

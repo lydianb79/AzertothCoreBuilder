@@ -194,6 +194,37 @@ final class ModelLibrary: @unchecked Sendable {
 
     // MARK: Public
 
+    /// Every display of a kind, for visual pickers: ID, a short name and details.
+    func catalog(_ kind: DisplayCatalog) -> [(id: Int64, name: String, detail: String)] {
+        func file(_ p: String) -> String {
+            let last = p.split(whereSeparator: { $0 == "\\" || $0 == "/" }).last.map(String.init) ?? p
+            return last.split(separator: ".").first.map(String.init) ?? last
+        }
+        switch kind {
+        case .creature:
+            guard let f = dbc("CreatureDisplayInfo") else { return [] }
+            return (0..<f.recordCount).compactMap { r in
+                let id = Int64(f.uint(r, 0))
+                guard let (m, mr) = row("CreatureModelData", f.uint(r, 1)) else { return nil }
+                let skins = (6...8).map { f.string(r, $0) }.filter { !$0.isEmpty }
+                let npc = f.uint(r, 3) > 0
+                return (id, file(m.string(mr, 2)), npc ? "Character NPC" : skins.joined(separator: " · "))
+            }
+        case .gameObject:
+            guard let f = dbc("GameObjectDisplayInfo") else { return [] }
+            return (0..<f.recordCount).compactMap { r in
+                let p = f.string(r, 1)
+                return p.isEmpty ? nil : (Int64(f.uint(r, 0)), file(p), p.lowercased().hasSuffix(".wmo") ? "Building" : "")
+            }
+        case .item:
+            guard let f = dbc("ItemDisplayInfo") else { return [] }
+            return (0..<f.recordCount).compactMap { r in
+                let icon = f.string(r, 5)
+                return icon.isEmpty ? nil : (Int64(f.uint(r, 0)), icon, [f.string(r, 1), f.string(r, 2)].filter { !$0.isEmpty }.map(file).joined(separator: " · "))
+            }
+        }
+    }
+
     /// A texture by path (ground textures), cached.
     func textureImage(_ path: String) -> CGImage? { texture(path) }
 

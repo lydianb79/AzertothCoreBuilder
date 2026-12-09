@@ -117,7 +117,7 @@ enum Definitions {
             RelatedSpec(id: "models", title: "Models", icon: "person.crop.square.fill", table: "creature_template_model", foreignKey: "CreatureID",
                         columns: [
                             FieldSpec("Idx", "Index", .integer),
-                            FieldSpec("CreatureDisplayID", "Display ID", .integer),
+                            FieldSpec("CreatureDisplayID", "Display ID", .display(.creature)),
                             FieldSpec("DisplayScale", "Scale", .decimal),
                             FieldSpec("Probability", "Probability", .decimal),
                         ],
@@ -194,7 +194,7 @@ enum Definitions {
                 FieldSpec("name", "Name", .text),
                 FieldSpec("description", "Flavor Text", .text, help: "Yellow italic text at the bottom of the tooltip"),
                 FieldSpec("Quality", "Quality", .enumeration(GameEnums.itemQuality)),
-                FieldSpec("displayid", "Display ID", .integer, help: "ItemDisplayInfo ID — copy it from a similar existing item"),
+                FieldSpec("displayid", "Display ID", .display(.item), help: "ItemDisplayInfo ID — the item's icon and model. Browse to pick one visually."),
                 FieldSpec("class", "Class", .enumeration(GameEnums.itemClass)),
                 FieldSpec("subclass", "Subclass", .dependentEnum(on: "class", options: { EnumDef(GameEnums.itemSubclasses[$0] ?? []) })),
                 FieldSpec("InventoryType", "Equip Slot", .enumeration(GameEnums.inventoryType)),
@@ -459,7 +459,7 @@ enum Definitions {
             SectionSpec(title: "Identity", icon: "cube.fill", fields: [
                 FieldSpec("name", "Name", .text),
                 FieldSpec("type", "Type", .enumeration(GameEnums.gameObjectType)),
-                FieldSpec("displayId", "Display ID", .integer, help: "GameObjectDisplayInfo ID — copy from a similar object"),
+                FieldSpec("displayId", "Display ID", .display(.gameObject), help: "GameObjectDisplayInfo ID — the object's model. Browse to pick one visually."),
                 FieldSpec("size", "Scale", .decimal),
                 FieldSpec("IconName", "Cursor Icon", .suggestions(["", "Interact", "Point", "Pickup", "Speak", "Directions", "Taxi", "LootAll", "Quest", "Attack", "openhand", "vehichleCursor"])),
                 FieldSpec("castBarCaption", "Cast Bar Text", .text),

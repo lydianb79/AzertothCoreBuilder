@@ -34,6 +34,7 @@
 		8D3A22504B5747BA683E90D4 /* SpawnsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C80B93E791949E57AB567EFF /* SpawnsView.swift */; };
 		8DF1AF5512D42C2C374833FE /* ModelScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 175FA76A5DFDEC2B4EBE34F8 /* ModelScene.swift */; };
 		9148E4E84517A55870343072 /* RelatedGridView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B69575E54D6C11403A60500 /* RelatedGridView.swift */; };
+		92602C0FB20ACDF94A2CC2B2 /* DisplayPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5993E17F027D9526255E22CD /* DisplayPicker.swift */; };
 		92E55990C7D57991AE4C70A5 /* M2Animation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C9520AA9554686DC9906CED /* M2Animation.swift */; };
 		9333F22A0F741E62FA2E8029 /* TeleportButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E3E3CDB37EF096A03DE7A42 /* TeleportButton.swift */; };
 		95120D313BE0C95BBABF8B69 /* FieldSpec.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFBCD6BC50DF6D054DF89255 /* FieldSpec.swift */; };
@@ -87,6 +88,7 @@
 		4599EA3C4B54502EFC12528F /* StockReference.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockReference.swift; sourceTree = "<group>"; };
 		4C9520AA9554686DC9906CED /* M2Animation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = M2Animation.swift; sourceTree = "<group>"; };
 		532D3A4F655776786E8D1D81 /* ConnectView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectView.swift; sourceTree = "<group>"; };
+		5993E17F027D9526255E22CD /* DisplayPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayPicker.swift; sourceTree = "<group>"; };
 		6CC1128AEC55CF42CEF7EBA2 /* FieldEditors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldEditors.swift; sourceTree = "<group>"; };
 		6D82307155E3B3A8CF51A6AB /* ToolViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolViews.swift; sourceTree = "<group>"; };
 		762EAC678315C6642D407595 /* WowTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WowTheme.swift; sourceTree = "<group>"; };
@@ -261,6 +263,7 @@
 		FC1C7C1BB8906E8C4DF4D3FB /* Components */ = {
 			isa = PBXGroup;
 			children = (
+				5993E17F027D9526255E22CD /* DisplayPicker.swift */,
 				6CC1128AEC55CF42CEF7EBA2 /* FieldEditors.swift */,
 				25FC9A91F0E799139E9524E9 /* MapViews.swift */,
 				3076FAEB62A9A3A87F23FCA2 /* ModelPreviewView.swift */,
@@ -349,6 +352,7 @@
 				476FAF2E32F6D1E925BB8BC0 /* ConnectView.swift in Sources */,
 				8248819F9A2F51F32DE5A46C /* DBCReader.swift in Sources */,
 				5A784F7111D85F726A222886 /* Definitions.swift in Sources */,
+				92602C0FB20ACDF94A2CC2B2 /* DisplayPicker.swift in Sources */,
 				23D16A4C4D613A672D918C41 /* EntityWorkspace.swift in Sources */,
 				430F020A97C9409A4A44FF1D /* FieldEditors.swift in Sources */,
 				95120D313BE0C95BBABF8B69 /* FieldSpec.swift in Sources */,
