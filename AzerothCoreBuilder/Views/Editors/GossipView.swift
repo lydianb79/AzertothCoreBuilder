@@ -19,11 +19,12 @@ struct GossipView: View {
             if root == 0 || gossip.menus[root] == nil {
                 emptyState
             } else {
-                HSplitView {
-                    GossipPreview(gossip: gossip, npcName: model.displayName, menu: current, path: $path, root: root, selected: $selectedOption)
-                        .frame(minWidth: 300, idealWidth: 380, maxHeight: .infinity, alignment: .top)
+                SplitPane(.leading, key: "gossip.preview", defaultWidth: 360, minWidth: 300, maxWidth: 520, mainMinWidth: 380) {
                     editor
-                        .frame(minWidth: 380, maxHeight: .infinity, alignment: .top)
+                        .frame(maxHeight: .infinity, alignment: .top)
+                } side: {
+                    GossipPreview(gossip: gossip, npcName: model.displayName, menu: current, path: $path, root: root, selected: $selectedOption)
+                        .frame(maxHeight: .infinity, alignment: .top)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }

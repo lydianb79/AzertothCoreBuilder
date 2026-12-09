@@ -21,6 +21,7 @@ struct MainView: View {
                     row(.changes)
                     row(.stockDiff)
                     row(.worldCheck)
+                    row(.backups)
                     row(.module)
                 } header: { sectionHeader("Tools") }
             }
@@ -88,6 +89,7 @@ struct MainView: View {
         case .module: ModuleExportView()
         case .stockDiff: StockDiffView()
         case .worldCheck: HealthCheckView()
+        case .backups: BackupView()
         }
     }
 }

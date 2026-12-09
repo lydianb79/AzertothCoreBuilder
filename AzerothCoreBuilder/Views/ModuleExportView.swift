@@ -14,11 +14,10 @@ struct ModuleExportView: View {
     var body: some View {
         Group {
             if let exporter {
-                HSplitView {
-                    settings(exporter)
-                        .frame(minWidth: 420, idealWidth: 480, maxHeight: .infinity, alignment: .top)
-                    output(exporter)
-                        .frame(minWidth: 460, maxHeight: .infinity, alignment: .top)
+                SplitPane(.leading, key: "module.settings", defaultWidth: 460, minWidth: 400, maxWidth: 640, mainMinWidth: 440) {
+                    output(exporter).frame(maxHeight: .infinity, alignment: .top)
+                } side: {
+                    settings(exporter).frame(maxHeight: .infinity, alignment: .top)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {

@@ -24,7 +24,7 @@ struct WaypointEditorSheet: View {
             if let model {
                 header(model)
                 Divider()
-                HSplitView {
+                SplitPane(.trailing, key: "path.side", defaultWidth: 360, minWidth: 320, maxWidth: 460, mainMinWidth: 420) {
                     Group {
                         if view3D && app.models != nil {
                             PathWorld3D(model: model, context: context, map: mapID < 0 ? context.map : mapID, selection: $selection)
@@ -32,9 +32,10 @@ struct WaypointEditorSheet: View {
                             PathCanvas(model: model, context: context, map: mapID < 0 ? context.map : mapID, selection: $selection)
                         }
                     }
-                    .frame(minWidth: 420, maxWidth: .infinity, maxHeight: .infinity)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } side: {
                     sidePanel(model)
-                        .frame(minWidth: 320, idealWidth: 360, maxWidth: 440, maxHeight: .infinity, alignment: .top)
+                        .frame(maxHeight: .infinity, alignment: .top)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 Divider()

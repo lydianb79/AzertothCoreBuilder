@@ -96,7 +96,7 @@ struct QuickSearchView: View {
         guard !q.isEmpty, let db = app.db else { hits = []; selected = nil; return }
         var out: [Hit] = []
         // Pages
-        let pages: [SidebarItem] = [.overview, .teleports, .paths, .console, .server, .changes, .stockDiff, .worldCheck, .module] + EntityKind.allCases.map { .entity($0) }
+        let pages: [SidebarItem] = [.overview, .teleports, .paths, .console, .server, .changes, .stockDiff, .worldCheck, .backups, .module] + EntityKind.allCases.map { .entity($0) }
         out += pages.filter { $0.title.localizedCaseInsensitiveContains(q) }.map { Hit(target: .page($0), title: $0.title, subtitle: "Go to page") }
         // Records
         for kind in EntityKind.allCases {

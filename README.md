@@ -62,6 +62,8 @@ World DB `acore_world`, characters DB `acore_characters`. Passwords are saved wi
 - **Quick search ⌘K**: jump to any creature, item, quest, object or page.
 - **Guided wizards** (the + button; Blank is ⌘N) for NPCs (role, level, faction, model), items (type, quality, item level — stats and prices worked out) and quests (giver, objective, texts, rewards).
 - **Undo / Redo** (⌘Z / ⇧⌘Z) in the record editor, including table rows; typing in a field is one step.
+- **Backups** (Tools): back up the world and characters databases (and accounts if you like) to .sql files in a folder you choose — one statement per line, readable and restorable with any MySQL client; the server can keep running. **Restore** replaces the tables from a backup (ours or a mysqldump file), makes a safety backup of the current state first and asks you to type the database name to confirm — stop the worldserver before restoring. Tested: the full world database (308 tables, 2.9 million rows) comes back identical, backup ~30 s, restore ~40 s.
+- **Panes open at a size that fits** and remember the width you drag them to; double-click a divider for the default.
 - Optional **server maps folder** (`docker cp ac-worldserver:/azerothcore/env/dist/data/maps ~/Documents/AzerothCore-Maps`): new and dragged waypoints/spawns follow the **ground height** outdoors, using the same math as the server. Inside buildings and caves (e.g. Ironforge) the existing height is kept, because the terrain there is the mountain above.
 - Optional **DBC folder**: shows spell, zone, map and faction names. Copy it out of Docker with
   `docker cp ac-worldserver:/azerothcore/env/dist/data/dbc ~/Documents/AzerothCore-DBC`.

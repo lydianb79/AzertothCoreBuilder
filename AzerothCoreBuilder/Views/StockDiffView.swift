@@ -143,9 +143,10 @@ struct StockDiffView: View {
             referenceBar(stock)
             Divider()
             if stock.isReady, let scanner {
-                HSplitView {
-                    categories(scanner).frame(minWidth: 220, idealWidth: 250, maxWidth: 320, maxHeight: .infinity, alignment: .top)
-                    entries(scanner).frame(minWidth: 480, maxHeight: .infinity, alignment: .top)
+                SplitPane(.leading, key: "stockdiff.categories", defaultWidth: 250, minWidth: 220, maxWidth: 340, mainMinWidth: 480) {
+                    entries(scanner).frame(maxHeight: .infinity, alignment: .top)
+                } side: {
+                    categories(scanner).frame(maxHeight: .infinity, alignment: .top)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {

@@ -13,7 +13,7 @@ struct SmartScriptView: View {
     private var texts: [Int64: [String]]? { model.textGroups }
 
     var body: some View {
-        HSplitView {
+        SplitPane(.trailing, key: "smart.inspector", defaultWidth: 380, minWidth: 320, maxWidth: 560, mainMinWidth: 380) {
             VStack(spacing: 0) {
                 toolbar
                 Divider()
@@ -21,8 +21,8 @@ struct SmartScriptView: View {
                 if !issues.isEmpty { issueBanner(issues) }
                 rules
             }
-            .frame(minWidth: 380, idealWidth: 520, maxHeight: .infinity, alignment: .top)
-
+            .frame(maxHeight: .infinity, alignment: .top)
+        } side: {
             Group {
                 if let id = selection, smart.rows.contains(where: { $0.id == id }) {
                     SmartRuleInspector(model: model, smart: smart, rowID: id, isActionList: key.isActionList)
@@ -32,7 +32,7 @@ struct SmartScriptView: View {
                                    message: "Each rule is: WHEN something happens → DO an action → ON a target.")
                 }
             }
-            .frame(minWidth: 320, idealWidth: 380, maxHeight: .infinity, alignment: .top)
+            .frame(maxHeight: .infinity, alignment: .top)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		08770D7D283FD5F3C0AB8302 /* World3DView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95D4984060B6A79BF6A2963D /* World3DView.swift */; };
 		0FA826263C8776697FEB824B /* Wizards.swift in Sources */ = {isa = PBXBuildFile; fileRef = 691312E2DE227774E9CE7A16 /* Wizards.swift */; };
+		10C86D55EA67CC24122C4E67 /* BackupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7370A0B7E33DB6350B8BB370 /* BackupView.swift */; };
 		13DA036519832D4024A61947 /* WorldMapData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BC393B3B083ABA40413A5A3 /* WorldMapData.swift */; };
 		1EDB2C00261BB31BE8BB34E8 /* SmartMeta.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0990C90EBA12AE1194F8306 /* SmartMeta.swift */; };
 		2225377965DC91A75C6FF05F /* RecordEditorModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3A7C35CD4E65630104CF7F7 /* RecordEditorModel.swift */; };
@@ -17,6 +18,7 @@
 		23D16A4C4D613A672D918C41 /* EntityWorkspace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 396B284C7EDEB2B8A2F77B11 /* EntityWorkspace.swift */; };
 		252C2A3758FCC8D18651DAC2 /* SQLValue.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDA21EA5A672737EF0AEAC9C /* SQLValue.swift */; };
 		368052D96C7BE6883C1A6A7C /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D956EA84A1BF0DCB2B46EEE4 /* AppModel.swift */; };
+		3E28570F76984F73DE6BEBF4 /* BackupManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = E24E2E24EFB23BA94C7BB404 /* BackupManager.swift */; };
 		3FE47DC6C00EF4D41E27B9B5 /* BulkEditSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00F88F37D0AE328E53DDFB2 /* BulkEditSheet.swift */; };
 		430F020A97C9409A4A44FF1D /* FieldEditors.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CC1128AEC55CF42CEF7EBA2 /* FieldEditors.swift */; };
 		4440B1905854FAC048F4275D /* M2Model.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0B73C05FE6A3C3F920D3872 /* M2Model.swift */; };
@@ -38,6 +40,7 @@
 		8DF1AF5512D42C2C374833FE /* ModelScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 175FA76A5DFDEC2B4EBE34F8 /* ModelScene.swift */; };
 		9148E4E84517A55870343072 /* RelatedGridView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B69575E54D6C11403A60500 /* RelatedGridView.swift */; };
 		92602C0FB20ACDF94A2CC2B2 /* DisplayPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5993E17F027D9526255E22CD /* DisplayPicker.swift */; };
+		9266664BFB4AE2F7A9CB617A /* SplitPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5F9CEE26AB8EFC5238861BF /* SplitPane.swift */; };
 		92E55990C7D57991AE4C70A5 /* M2Animation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C9520AA9554686DC9906CED /* M2Animation.swift */; };
 		9333F22A0F741E62FA2E8029 /* TeleportButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E3E3CDB37EF096A03DE7A42 /* TeleportButton.swift */; };
 		95120D313BE0C95BBABF8B69 /* FieldSpec.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFBCD6BC50DF6D054DF89255 /* FieldSpec.swift */; };
@@ -97,6 +100,7 @@
 		691312E2DE227774E9CE7A16 /* Wizards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Wizards.swift; sourceTree = "<group>"; };
 		6CC1128AEC55CF42CEF7EBA2 /* FieldEditors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldEditors.swift; sourceTree = "<group>"; };
 		6D82307155E3B3A8CF51A6AB /* ToolViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolViews.swift; sourceTree = "<group>"; };
+		7370A0B7E33DB6350B8BB370 /* BackupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupView.swift; sourceTree = "<group>"; };
 		762EAC678315C6642D407595 /* WowTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WowTheme.swift; sourceTree = "<group>"; };
 		808B3F4CEA73D7FE01ABBEDE /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		881635C4655E015F0EC88D1F /* GossipModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GossipModel.swift; sourceTree = "<group>"; };
@@ -128,8 +132,10 @@
 		D265DCC2DEBA821DC8C227DF /* HealthCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthCheck.swift; sourceTree = "<group>"; };
 		D52C008B228397D1438B30E8 /* AzerothCoreBuilder.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AzerothCoreBuilder.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D576B567E34BDF1B02E324A5 /* RecordEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordEditorView.swift; sourceTree = "<group>"; };
+		D5F9CEE26AB8EFC5238861BF /* SplitPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplitPane.swift; sourceTree = "<group>"; };
 		D956EA84A1BF0DCB2B46EEE4 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		DA1FF868EDC10082879BAE06 /* WaypointEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaypointEditorView.swift; sourceTree = "<group>"; };
+		E24E2E24EFB23BA94C7BB404 /* BackupManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupManager.swift; sourceTree = "<group>"; };
 		E3A7C35CD4E65630104CF7F7 /* RecordEditorModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordEditorModel.swift; sourceTree = "<group>"; };
 		F0990C90EBA12AE1194F8306 /* SmartMeta.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartMeta.swift; sourceTree = "<group>"; };
 		F5C479A237B3015020066FB6 /* Definitions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Definitions.swift; sourceTree = "<group>"; };
@@ -141,6 +147,7 @@
 		1ACE370CC86E546634B35A48 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				7370A0B7E33DB6350B8BB370 /* BackupView.swift */,
 				D00F88F37D0AE328E53DDFB2 /* BulkEditSheet.swift */,
 				532D3A4F655776786E8D1D81 /* ConnectView.swift */,
 				396B284C7EDEB2B8A2F77B11 /* EntityWorkspace.swift */,
@@ -212,6 +219,7 @@
 			isa = PBXGroup;
 			children = (
 				D956EA84A1BF0DCB2B46EEE4 /* AppModel.swift */,
+				E24E2E24EFB23BA94C7BB404 /* BackupManager.swift */,
 				881635C4655E015F0EC88D1F /* GossipModel.swift */,
 				D265DCC2DEBA821DC8C227DF /* HealthCheck.swift */,
 				0106604225501AE130617755 /* ModuleExporter.swift */,
@@ -280,6 +288,7 @@
 				25FC9A91F0E799139E9524E9 /* MapViews.swift */,
 				3076FAEB62A9A3A87F23FCA2 /* ModelPreviewView.swift */,
 				175FA76A5DFDEC2B4EBE34F8 /* ModelScene.swift */,
+				D5F9CEE26AB8EFC5238861BF /* SplitPane.swift */,
 				1E3E3CDB37EF096A03DE7A42 /* TeleportButton.swift */,
 				894CEC6DB01EB1589FF6DE70 /* Theme.swift */,
 				95D4984060B6A79BF6A2963D /* World3DView.swift */,
@@ -361,6 +370,8 @@
 				A298534B2283E09D8B60E870 /* ADTFile.swift in Sources */,
 				368052D96C7BE6883C1A6A7C /* AppModel.swift in Sources */,
 				BA50533C7E0C415C850A937A /* AzerothCoreBuilderApp.swift in Sources */,
+				3E28570F76984F73DE6BEBF4 /* BackupManager.swift in Sources */,
+				10C86D55EA67CC24122C4E67 /* BackupView.swift in Sources */,
 				3FE47DC6C00EF4D41E27B9B5 /* BulkEditSheet.swift in Sources */,
 				476FAF2E32F6D1E925BB8BC0 /* ConnectView.swift in Sources */,
 				8248819F9A2F51F32DE5A46C /* DBCReader.swift in Sources */,
@@ -401,6 +412,7 @@
 				F20085F1A0C224D272E54D2C /* SmartScriptModel.swift in Sources */,
 				EE46811972F756811FD188D7 /* SmartScriptView.swift in Sources */,
 				8D3A22504B5747BA683E90D4 /* SpawnsView.swift in Sources */,
+				9266664BFB4AE2F7A9CB617A /* SplitPane.swift in Sources */,
 				4B072924D9E2080BEA0C9638 /* StockDiffTab.swift in Sources */,
 				ADBB78AC8F85E90C75D34B73 /* StockDiffView.swift in Sources */,
 				B05B53F0286C6DFD72E57F8C /* StockReference.swift in Sources */,

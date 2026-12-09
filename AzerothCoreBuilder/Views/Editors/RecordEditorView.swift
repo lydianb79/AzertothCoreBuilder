@@ -33,7 +33,8 @@ struct RecordEditorView: View {
             } else if model.schema == nil {
                 ProgressView().controlSize(.large).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                HSplitView {
+                SplitPane(.trailing, key: "preview", defaultWidth: 300, minWidth: 270, maxWidth: 480, mainMinWidth: 460,
+                          showSide: showPreview && previewFits) {
                 VStack(spacing: 0) {
                     VStack(spacing: 0) {
                         header
@@ -45,13 +46,10 @@ struct RecordEditorView: View {
                     }
                     content
                 }
-                .frame(minWidth: 440, maxWidth: .infinity, maxHeight: .infinity)
-                .layoutPriority(1)
-                if showPreview && previewFits {
+                } side: {
                     PreviewPanel(model: model)
-                        .frame(minWidth: 240, idealWidth: 280, maxWidth: 420, maxHeight: .infinity, alignment: .top)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                         .background(.black.opacity(0.25))
-                }
                 }
             }
         }

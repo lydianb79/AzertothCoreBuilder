@@ -167,16 +167,8 @@ struct EntityWorkspace: View {
     @State private var showWizard = false
 
     var body: some View {
-        HSplitView {
-            if showList {
-                Group {
-                    if let list { EntityListView(list: list, selection: selectionBinding) }
-                    else { Color.clear }
-                }
-                // Full height always — an empty list must not shrink the pane (and with it the whole window content)
-                .frame(minWidth: list?.preferredWidth ?? 320, idealWidth: list?.preferredWidth ?? 320, maxWidth: 560, maxHeight: .infinity, alignment: .top)
-            }
-
+        SplitPane(.leading, key: "list.\(kind.rawValue)", defaultWidth: list?.preferredWidth ?? 340,
+                  minWidth: list?.preferredWidth ?? 300, maxWidth: 620, mainMinWidth: 520, showSide: showList) {
             Group {
                 if let editor {
                     RecordEditorView(model: editor, onDuplicate: { copy in
@@ -190,8 +182,13 @@ struct EntityWorkspace: View {
                                    message: "Pick one from the list, or press ⌘N to create a new \(kind.singular.lowercased()).")
                 }
             }
-            .frame(minWidth: 520, maxWidth: .infinity, maxHeight: .infinity)
-            .layoutPriority(1)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } side: {
+            Group {
+                if let list { EntityListView(list: list, selection: selectionBinding) }
+                else { Color.clear }
+            }
+            .frame(maxHeight: .infinity, alignment: .top)
         }
         .navigationTitle(kind.title)
         .navigationSubtitle(list.map { "\($0.total.formatted()) \($0.filter == .all && $0.active.isEmpty ? "" : "matching ")entries" } ?? "")

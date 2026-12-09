@@ -242,11 +242,11 @@ struct ArmorPreviewCard: View {
                 Picker("", selection: $race) {
                     ForEach(ModelLibrary.races, id: \.id) { Text($0.name).tag(Int($0.id)) }
                 }
-                .labelsHidden().frame(width: 130)
+                .labelsHidden().frame(minWidth: 90, maxWidth: .infinity)
                 Picker("", selection: $sex) {
                     Text("Male").tag(0); Text("Female").tag(1)
                 }
-                .pickerStyle(.segmented).labelsHidden().frame(width: 130)
+                .pickerStyle(.segmented).labelsHidden().frame(minWidth: 110, maxWidth: .infinity)
                 Spacer()
             }
             ModelPreviewCard(kind: .armor(inventoryType: inventoryType, race: UInt32(race), sex: UInt32(sex)), displayIDs: [displayID], height: 320)
