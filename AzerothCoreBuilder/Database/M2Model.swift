@@ -194,6 +194,16 @@ final class ModelLibrary: @unchecked Sendable {
 
     // MARK: Public
 
+    /// A static model by file path — the buildings (.wmo) and doodads (.m2) placed on the map.
+    func worldModel(path: String, maxGroups: Int = 400) throws -> ModelMesh {
+        if path.lowercased().hasSuffix(".wmo") {
+            return try WMOParser.build(path: path, chain: chain, texture: { self.texture($0) },
+                                       doodad: { try? self.build(path: Self.m2Path($0), textures: [:], enabled: { _ in true }, geosetData: 0) },
+                                       maxGroups: maxGroups)
+        }
+        return try build(path: Self.m2Path(path), textures: [:], enabled: { _ in true }, geosetData: 0)
+    }
+
     func mesh(kind: Kind, displayID: Int64, equipment: [EquipItem] = []) throws -> ModelMesh {
         switch kind {
         case .creature: return try creature(UInt32(displayID), equipment: equipment)

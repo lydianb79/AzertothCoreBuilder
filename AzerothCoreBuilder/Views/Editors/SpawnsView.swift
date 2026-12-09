@@ -243,6 +243,7 @@ struct SpawnsView: View {
     @State private var showPlacement = false
     @State private var collapsed: Set<String> = []
     @State private var pathRequest: PathRequest?
+    @State private var placement: PlacementRequest?
 
     struct PathRequest: Identifiable {
         let id = UUID()
@@ -272,6 +273,16 @@ struct SpawnsView: View {
             model = m
             await m.load()
             selection = m.rows.first?.id
+        }
+        .sheet(item: $placement) { req in
+            PlacementView(request: req) { x, y, z, o in
+                guard let m = model, let id = req.row else { return }
+                m.binding(id, "position_x").wrappedValue = .double(x)
+                m.binding(id, "position_y").wrappedValue = .double(y)
+                m.binding(id, "position_z").wrappedValue = .double(z)
+                m.binding(id, "orientation").wrappedValue = .double(o)
+                app.show(.info, "Position set — save the spawns to apply it")
+            }
         }
         .sheet(item: $pathRequest) { req in
             WaypointEditorSheet(table: req.table, initialID: req.pathID, context: req.context) { saved in
@@ -348,6 +359,10 @@ struct SpawnsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack {
+                        Button { open3D(m, id) } label: { Label("Place in 3D…", systemImage: "cube.transparent") }
+                            .buttonStyle(WowButtonStyle())
+                            .disabled(app.models == nil || app.minimap == nil)
+                            .help(app.models == nil ? "Add your WoW client in Settings → Client Data to place in 3D" : "See the spot with terrain, buildings and nearby spawns, and place by clicking")
                         Button { copyGo(m, id) } label: { Label("Copy .go", systemImage: "location.north.line") }
                             .help("Copy a .go xyz command to teleport to this spawn in game")
                         Button { Task { if let n = await m.duplicate(id) { selection = n } } } label: { Label("Duplicate", systemImage: "plus.square.on.square") }
@@ -367,6 +382,15 @@ struct SpawnsView: View {
         } else {
             EmptyStateView(symbol: "cursorarrow.click", title: "No spawn selected", message: "Select a spawn to edit its position and respawn settings.")
         }
+    }
+
+    private func open3D(_ m: SpawnListModel, _ id: UUID) {
+        guard let r = m.rows.first(where: { $0.id == id }) else { return }
+        func d(_ c: String) -> Double { r.values[m.schema?.resolve(c) ?? c]?.double ?? 0 }
+        func i(_ c: String) -> Int64 { r.values[m.schema?.resolve(c) ?? c]?.int ?? 0 }
+        placement = PlacementRequest(kind: m.table == "gameobject" ? .gameObject : .creature, entry: entry, title: entryName,
+                                     map: i("map"), x: d("position_x"), y: d("position_y"), z: d("position_z"), o: d("orientation"),
+                                     guid: i("guid"), row: id)
     }
 
     /// Live map of this spawn and its neighbours on the same map. Drag a marker to move it.
