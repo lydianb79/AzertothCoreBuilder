@@ -1,0 +1,564 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		13DA036519832D4024A61947 /* WorldMapData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BC393B3B083ABA40413A5A3 /* WorldMapData.swift */; };
+		1EDB2C00261BB31BE8BB34E8 /* SmartMeta.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0990C90EBA12AE1194F8306 /* SmartMeta.swift */; };
+		2225377965DC91A75C6FF05F /* RecordEditorModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3A7C35CD4E65630104CF7F7 /* RecordEditorModel.swift */; };
+		22C9545E80D837A867270CA3 /* ModuleExportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30FDFB15D39F54204196812B /* ModuleExportView.swift */; };
+		23D16A4C4D613A672D918C41 /* EntityWorkspace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 396B284C7EDEB2B8A2F77B11 /* EntityWorkspace.swift */; };
+		252C2A3758FCC8D18651DAC2 /* SQLValue.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDA21EA5A672737EF0AEAC9C /* SQLValue.swift */; };
+		368052D96C7BE6883C1A6A7C /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D956EA84A1BF0DCB2B46EEE4 /* AppModel.swift */; };
+		430F020A97C9409A4A44FF1D /* FieldEditors.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CC1128AEC55CF42CEF7EBA2 /* FieldEditors.swift */; };
+		4440B1905854FAC048F4275D /* M2Model.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0B73C05FE6A3C3F920D3872 /* M2Model.swift */; };
+		475EB3E83BAA714381001D7C /* SmartGenerated.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9342C8135BB1D1EDDAC5B1A6 /* SmartGenerated.swift */; };
+		476FAF2E32F6D1E925BB8BC0 /* ConnectView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 532D3A4F655776786E8D1D81 /* ConnectView.swift */; };
+		4B072924D9E2080BEA0C9638 /* StockDiffTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00E91F2CC5CB9A246BE2E77C /* StockDiffTab.swift */; };
+		539E35D4C2A1B35F26DAA463 /* MPQArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBFEA5DB364099AAB145CADA /* MPQArchive.swift */; };
+		57533892A6B07C98FB5040F2 /* WowTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 762EAC678315C6642D407595 /* WowTheme.swift */; };
+		5A784F7111D85F726A222886 /* Definitions.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5C479A237B3015020066FB6 /* Definitions.swift */; };
+		5FD995D9D58C7C487FF2CF00 /* ModuleExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0106604225501AE130617755 /* ModuleExporter.swift */; };
+		776E84E6AE0DCF787003B889 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 894CEC6DB01EB1589FF6DE70 /* Theme.swift */; };
+		77EA33482790F70EA2D9DF2F /* ModelPreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3076FAEB62A9A3A87F23FCA2 /* ModelPreviewView.swift */; };
+		81747C14A2E4927B1906091C /* MySQLConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D36585B394DD9F208D7F467 /* MySQLConnection.swift */; };
+		81F9595115D98F9B519A9454 /* GossipModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 881635C4655E015F0EC88D1F /* GossipModel.swift */; };
+		8248819F9A2F51F32DE5A46C /* DBCReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF88EC5C8B1B8AD0A65C5A76 /* DBCReader.swift */; };
+		876A8E93C5082778AECC7F12 /* PreviewPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15EF027ED5B9533EC6E6DC39 /* PreviewPanel.swift */; };
+		8D3A22504B5747BA683E90D4 /* SpawnsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C80B93E791949E57AB567EFF /* SpawnsView.swift */; };
+		8DF1AF5512D42C2C374833FE /* ModelScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 175FA76A5DFDEC2B4EBE34F8 /* ModelScene.swift */; };
+		9148E4E84517A55870343072 /* RelatedGridView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B69575E54D6C11403A60500 /* RelatedGridView.swift */; };
+		92E55990C7D57991AE4C70A5 /* M2Animation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C9520AA9554686DC9906CED /* M2Animation.swift */; };
+		95120D313BE0C95BBABF8B69 /* FieldSpec.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFBCD6BC50DF6D054DF89255 /* FieldSpec.swift */; };
+		99C8DC4F66F824F927691433 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F11E15BFB9BA377D15B9E45 /* SettingsView.swift */; };
+		A621443AAC07D5A68E848323 /* GossipView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFB14EF2038996570EBCBFF6 /* GossipView.swift */; };
+		ADBB78AC8F85E90C75D34B73 /* StockDiffView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39E015F2041D85961866A2A1 /* StockDiffView.swift */; };
+		B003BA830A68909AA0B0E564 /* ToolViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D82307155E3B3A8CF51A6AB /* ToolViews.swift */; };
+		B05B53F0286C6DFD72E57F8C /* StockReference.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4599EA3C4B54502EFC12528F /* StockReference.swift */; };
+		B3E19ADF2CD04FFE53CC5737 /* WorldDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98A1110CEEA4BA27E70068BF /* WorldDatabase.swift */; };
+		BA50533C7E0C415C850A937A /* AzerothCoreBuilderApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3C0F49F3BA09E8A4E8E1066 /* AzerothCoreBuilderApp.swift */; };
+		BD7C5C80BEF2BCA5A4CEC841 /* PathsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4678976E035856510D88C96 /* PathsView.swift */; };
+		BE1320102B45F27EE73C5C46 /* WMOModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A6AEE674D3D11CD736CDDF5 /* WMOModel.swift */; };
+		BFE59887A07D5EC1701F4183 /* Services.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21D3FB66DCF6E3558F5E4FEF /* Services.swift */; };
+		C701C019B545D61661609B26 /* TrainerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6EF2D18750193CA432B2765 /* TrainerView.swift */; };
+		CE92F9DB64FDADBE32C23DE8 /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0769BEF558B51019E0D3478F /* MainView.swift */; };
+		D098AD068BD371FE85FFA8C8 /* RecordEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D576B567E34BDF1B02E324A5 /* RecordEditorView.swift */; };
+		DAE9646782328B59F8D10DE1 /* MapViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25FC9A91F0E799139E9524E9 /* MapViews.swift */; };
+		EA1EE17F1F8F6B29E90FD569 /* WaypointModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7B42F73F58A22013C687A93 /* WaypointModel.swift */; };
+		EBCA4DD8399F1DDDE0A66F88 /* WaypointEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA1FF868EDC10082879BAE06 /* WaypointEditorView.swift */; };
+		EE46811972F756811FD188D7 /* SmartScriptView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F62A0747643B14C02340474 /* SmartScriptView.swift */; };
+		F1E965569E6FD81EF2935200 /* GameEnums.swift in Sources */ = {isa = PBXBuildFile; fileRef = A90E6A2F84BC1FE4F6D6B30B /* GameEnums.swift */; };
+		F20085F1A0C224D272E54D2C /* SmartScriptModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 980CF2BD7E7A410F14C6934D /* SmartScriptModel.swift */; };
+		F4A495C88C89A0D93F501A2A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1936B4EAAD761791F8BD0E3C /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		00E91F2CC5CB9A246BE2E77C /* StockDiffTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockDiffTab.swift; sourceTree = "<group>"; };
+		0106604225501AE130617755 /* ModuleExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModuleExporter.swift; sourceTree = "<group>"; };
+		0769BEF558B51019E0D3478F /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
+		0D36585B394DD9F208D7F467 /* MySQLConnection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MySQLConnection.swift; sourceTree = "<group>"; };
+		15EF027ED5B9533EC6E6DC39 /* PreviewPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewPanel.swift; sourceTree = "<group>"; };
+		175FA76A5DFDEC2B4EBE34F8 /* ModelScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelScene.swift; sourceTree = "<group>"; };
+		1936B4EAAD761791F8BD0E3C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		21D3FB66DCF6E3558F5E4FEF /* Services.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Services.swift; sourceTree = "<group>"; };
+		25FC9A91F0E799139E9524E9 /* MapViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapViews.swift; sourceTree = "<group>"; };
+		2BC393B3B083ABA40413A5A3 /* WorldMapData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldMapData.swift; sourceTree = "<group>"; };
+		3076FAEB62A9A3A87F23FCA2 /* ModelPreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelPreviewView.swift; sourceTree = "<group>"; };
+		30FDFB15D39F54204196812B /* ModuleExportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModuleExportView.swift; sourceTree = "<group>"; };
+		396B284C7EDEB2B8A2F77B11 /* EntityWorkspace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntityWorkspace.swift; sourceTree = "<group>"; };
+		39E015F2041D85961866A2A1 /* StockDiffView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockDiffView.swift; sourceTree = "<group>"; };
+		4599EA3C4B54502EFC12528F /* StockReference.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockReference.swift; sourceTree = "<group>"; };
+		4C9520AA9554686DC9906CED /* M2Animation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = M2Animation.swift; sourceTree = "<group>"; };
+		532D3A4F655776786E8D1D81 /* ConnectView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectView.swift; sourceTree = "<group>"; };
+		6CC1128AEC55CF42CEF7EBA2 /* FieldEditors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldEditors.swift; sourceTree = "<group>"; };
+		6D82307155E3B3A8CF51A6AB /* ToolViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolViews.swift; sourceTree = "<group>"; };
+		762EAC678315C6642D407595 /* WowTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WowTheme.swift; sourceTree = "<group>"; };
+		808B3F4CEA73D7FE01ABBEDE /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		881635C4655E015F0EC88D1F /* GossipModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GossipModel.swift; sourceTree = "<group>"; };
+		894CEC6DB01EB1589FF6DE70 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		8B69575E54D6C11403A60500 /* RelatedGridView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelatedGridView.swift; sourceTree = "<group>"; };
+		9342C8135BB1D1EDDAC5B1A6 /* SmartGenerated.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartGenerated.swift; sourceTree = "<group>"; };
+		980CF2BD7E7A410F14C6934D /* SmartScriptModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartScriptModel.swift; sourceTree = "<group>"; };
+		98A1110CEEA4BA27E70068BF /* WorldDatabase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldDatabase.swift; sourceTree = "<group>"; };
+		9A6AEE674D3D11CD736CDDF5 /* WMOModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WMOModel.swift; sourceTree = "<group>"; };
+		9F11E15BFB9BA377D15B9E45 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		9F62A0747643B14C02340474 /* SmartScriptView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartScriptView.swift; sourceTree = "<group>"; };
+		A7B42F73F58A22013C687A93 /* WaypointModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaypointModel.swift; sourceTree = "<group>"; };
+		A90E6A2F84BC1FE4F6D6B30B /* GameEnums.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameEnums.swift; sourceTree = "<group>"; };
+		AF88EC5C8B1B8AD0A65C5A76 /* DBCReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DBCReader.swift; sourceTree = "<group>"; };
+		AFB14EF2038996570EBCBFF6 /* GossipView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GossipView.swift; sourceTree = "<group>"; };
+		B023CDFB8C8380154496DC3F /* AzerothCoreBuilder.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AzerothCoreBuilder.entitlements; sourceTree = "<group>"; };
+		B6EF2D18750193CA432B2765 /* TrainerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainerView.swift; sourceTree = "<group>"; };
+		BFBCD6BC50DF6D054DF89255 /* FieldSpec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldSpec.swift; sourceTree = "<group>"; };
+		C0B73C05FE6A3C3F920D3872 /* M2Model.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = M2Model.swift; sourceTree = "<group>"; };
+		C3C0F49F3BA09E8A4E8E1066 /* AzerothCoreBuilderApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AzerothCoreBuilderApp.swift; sourceTree = "<group>"; };
+		C4678976E035856510D88C96 /* PathsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PathsView.swift; sourceTree = "<group>"; };
+		C80B93E791949E57AB567EFF /* SpawnsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpawnsView.swift; sourceTree = "<group>"; };
+		CDA21EA5A672737EF0AEAC9C /* SQLValue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SQLValue.swift; sourceTree = "<group>"; };
+		D52C008B228397D1438B30E8 /* AzerothCoreBuilder.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AzerothCoreBuilder.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D576B567E34BDF1B02E324A5 /* RecordEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordEditorView.swift; sourceTree = "<group>"; };
+		D956EA84A1BF0DCB2B46EEE4 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		DA1FF868EDC10082879BAE06 /* WaypointEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaypointEditorView.swift; sourceTree = "<group>"; };
+		E3A7C35CD4E65630104CF7F7 /* RecordEditorModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordEditorModel.swift; sourceTree = "<group>"; };
+		F0990C90EBA12AE1194F8306 /* SmartMeta.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartMeta.swift; sourceTree = "<group>"; };
+		F5C479A237B3015020066FB6 /* Definitions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Definitions.swift; sourceTree = "<group>"; };
+		FBFEA5DB364099AAB145CADA /* MPQArchive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MPQArchive.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		1ACE370CC86E546634B35A48 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				532D3A4F655776786E8D1D81 /* ConnectView.swift */,
+				396B284C7EDEB2B8A2F77B11 /* EntityWorkspace.swift */,
+				0769BEF558B51019E0D3478F /* MainView.swift */,
+				30FDFB15D39F54204196812B /* ModuleExportView.swift */,
+				C4678976E035856510D88C96 /* PathsView.swift */,
+				9F11E15BFB9BA377D15B9E45 /* SettingsView.swift */,
+				39E015F2041D85961866A2A1 /* StockDiffView.swift */,
+				6D82307155E3B3A8CF51A6AB /* ToolViews.swift */,
+				FC1C7C1BB8906E8C4DF4D3FB /* Components */,
+				99F7E09229313F6EFDB490D8 /* Editors */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		35A8143EB05168630C294AB5 /* Metadata */ = {
+			isa = PBXGroup;
+			children = (
+				F5C479A237B3015020066FB6 /* Definitions.swift */,
+				BFBCD6BC50DF6D054DF89255 /* FieldSpec.swift */,
+				A90E6A2F84BC1FE4F6D6B30B /* GameEnums.swift */,
+				9342C8135BB1D1EDDAC5B1A6 /* SmartGenerated.swift */,
+				F0990C90EBA12AE1194F8306 /* SmartMeta.swift */,
+			);
+			path = Metadata;
+			sourceTree = "<group>";
+		};
+		52FF4A65050353305AA59AE2 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				1936B4EAAD761791F8BD0E3C /* Assets.xcassets */,
+				B023CDFB8C8380154496DC3F /* AzerothCoreBuilder.entitlements */,
+				808B3F4CEA73D7FE01ABBEDE /* Info.plist */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		8C9A54FBED030D861BF6A0C5 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				C3C0F49F3BA09E8A4E8E1066 /* AzerothCoreBuilderApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		99F7E09229313F6EFDB490D8 /* Editors */ = {
+			isa = PBXGroup;
+			children = (
+				AFB14EF2038996570EBCBFF6 /* GossipView.swift */,
+				15EF027ED5B9533EC6E6DC39 /* PreviewPanel.swift */,
+				D576B567E34BDF1B02E324A5 /* RecordEditorView.swift */,
+				8B69575E54D6C11403A60500 /* RelatedGridView.swift */,
+				9F62A0747643B14C02340474 /* SmartScriptView.swift */,
+				C80B93E791949E57AB567EFF /* SpawnsView.swift */,
+				00E91F2CC5CB9A246BE2E77C /* StockDiffTab.swift */,
+				B6EF2D18750193CA432B2765 /* TrainerView.swift */,
+				DA1FF868EDC10082879BAE06 /* WaypointEditorView.swift */,
+			);
+			path = Editors;
+			sourceTree = "<group>";
+		};
+		AED0A31B3BA2A70D89B6A15B /* Model */ = {
+			isa = PBXGroup;
+			children = (
+				D956EA84A1BF0DCB2B46EEE4 /* AppModel.swift */,
+				881635C4655E015F0EC88D1F /* GossipModel.swift */,
+				0106604225501AE130617755 /* ModuleExporter.swift */,
+				E3A7C35CD4E65630104CF7F7 /* RecordEditorModel.swift */,
+				21D3FB66DCF6E3558F5E4FEF /* Services.swift */,
+				980CF2BD7E7A410F14C6934D /* SmartScriptModel.swift */,
+				4599EA3C4B54502EFC12528F /* StockReference.swift */,
+				A7B42F73F58A22013C687A93 /* WaypointModel.swift */,
+			);
+			path = Model;
+			sourceTree = "<group>";
+		};
+		B3278AFF797EAFA527FFFE9B /* AzerothCoreBuilder */ = {
+			isa = PBXGroup;
+			children = (
+				8C9A54FBED030D861BF6A0C5 /* App */,
+				CB7099182999DC05F5B80E29 /* Database */,
+				35A8143EB05168630C294AB5 /* Metadata */,
+				AED0A31B3BA2A70D89B6A15B /* Model */,
+				52FF4A65050353305AA59AE2 /* Resources */,
+				1ACE370CC86E546634B35A48 /* Views */,
+			);
+			path = AzerothCoreBuilder;
+			sourceTree = "<group>";
+		};
+		CB7099182999DC05F5B80E29 /* Database */ = {
+			isa = PBXGroup;
+			children = (
+				AF88EC5C8B1B8AD0A65C5A76 /* DBCReader.swift */,
+				4C9520AA9554686DC9906CED /* M2Animation.swift */,
+				C0B73C05FE6A3C3F920D3872 /* M2Model.swift */,
+				FBFEA5DB364099AAB145CADA /* MPQArchive.swift */,
+				0D36585B394DD9F208D7F467 /* MySQLConnection.swift */,
+				CDA21EA5A672737EF0AEAC9C /* SQLValue.swift */,
+				9A6AEE674D3D11CD736CDDF5 /* WMOModel.swift */,
+				98A1110CEEA4BA27E70068BF /* WorldDatabase.swift */,
+				2BC393B3B083ABA40413A5A3 /* WorldMapData.swift */,
+			);
+			path = Database;
+			sourceTree = "<group>";
+		};
+		D6F0B31F9E9B688F87A9B8A7 = {
+			isa = PBXGroup;
+			children = (
+				B3278AFF797EAFA527FFFE9B /* AzerothCoreBuilder */,
+				E9720E7E61108511D2B5286A /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		E9720E7E61108511D2B5286A /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				D52C008B228397D1438B30E8 /* AzerothCoreBuilder.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		FC1C7C1BB8906E8C4DF4D3FB /* Components */ = {
+			isa = PBXGroup;
+			children = (
+				6CC1128AEC55CF42CEF7EBA2 /* FieldEditors.swift */,
+				25FC9A91F0E799139E9524E9 /* MapViews.swift */,
+				3076FAEB62A9A3A87F23FCA2 /* ModelPreviewView.swift */,
+				175FA76A5DFDEC2B4EBE34F8 /* ModelScene.swift */,
+				894CEC6DB01EB1589FF6DE70 /* Theme.swift */,
+				762EAC678315C6642D407595 /* WowTheme.swift */,
+			);
+			path = Components;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		076E32E97292FEA33007A5A2 /* AzerothCoreBuilder */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BA59E2288EA3D46E2B0538CD /* Build configuration list for PBXNativeTarget "AzerothCoreBuilder" */;
+			buildPhases = (
+				F21A3C079151145A505C2778 /* Sources */,
+				6E7379A882415049FDA203AA /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = AzerothCoreBuilder;
+			packageProductDependencies = (
+			);
+			productName = AzerothCoreBuilder;
+			productReference = D52C008B228397D1438B30E8 /* AzerothCoreBuilder.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		B9AB5403755B31D5B2DD77D0 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					076E32E97292FEA33007A5A2 = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 768F164F6E70832408A8AC78 /* Build configuration list for PBXProject "AzerothCoreBuilder" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = D6F0B31F9E9B688F87A9B8A7;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = E9720E7E61108511D2B5286A /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				076E32E97292FEA33007A5A2 /* AzerothCoreBuilder */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		6E7379A882415049FDA203AA /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F4A495C88C89A0D93F501A2A /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		F21A3C079151145A505C2778 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				368052D96C7BE6883C1A6A7C /* AppModel.swift in Sources */,
+				BA50533C7E0C415C850A937A /* AzerothCoreBuilderApp.swift in Sources */,
+				476FAF2E32F6D1E925BB8BC0 /* ConnectView.swift in Sources */,
+				8248819F9A2F51F32DE5A46C /* DBCReader.swift in Sources */,
+				5A784F7111D85F726A222886 /* Definitions.swift in Sources */,
+				23D16A4C4D613A672D918C41 /* EntityWorkspace.swift in Sources */,
+				430F020A97C9409A4A44FF1D /* FieldEditors.swift in Sources */,
+				95120D313BE0C95BBABF8B69 /* FieldSpec.swift in Sources */,
+				F1E965569E6FD81EF2935200 /* GameEnums.swift in Sources */,
+				81F9595115D98F9B519A9454 /* GossipModel.swift in Sources */,
+				A621443AAC07D5A68E848323 /* GossipView.swift in Sources */,
+				92E55990C7D57991AE4C70A5 /* M2Animation.swift in Sources */,
+				4440B1905854FAC048F4275D /* M2Model.swift in Sources */,
+				539E35D4C2A1B35F26DAA463 /* MPQArchive.swift in Sources */,
+				CE92F9DB64FDADBE32C23DE8 /* MainView.swift in Sources */,
+				DAE9646782328B59F8D10DE1 /* MapViews.swift in Sources */,
+				77EA33482790F70EA2D9DF2F /* ModelPreviewView.swift in Sources */,
+				8DF1AF5512D42C2C374833FE /* ModelScene.swift in Sources */,
+				22C9545E80D837A867270CA3 /* ModuleExportView.swift in Sources */,
+				5FD995D9D58C7C487FF2CF00 /* ModuleExporter.swift in Sources */,
+				81747C14A2E4927B1906091C /* MySQLConnection.swift in Sources */,
+				BD7C5C80BEF2BCA5A4CEC841 /* PathsView.swift in Sources */,
+				876A8E93C5082778AECC7F12 /* PreviewPanel.swift in Sources */,
+				2225377965DC91A75C6FF05F /* RecordEditorModel.swift in Sources */,
+				D098AD068BD371FE85FFA8C8 /* RecordEditorView.swift in Sources */,
+				9148E4E84517A55870343072 /* RelatedGridView.swift in Sources */,
+				252C2A3758FCC8D18651DAC2 /* SQLValue.swift in Sources */,
+				BFE59887A07D5EC1701F4183 /* Services.swift in Sources */,
+				99C8DC4F66F824F927691433 /* SettingsView.swift in Sources */,
+				475EB3E83BAA714381001D7C /* SmartGenerated.swift in Sources */,
+				1EDB2C00261BB31BE8BB34E8 /* SmartMeta.swift in Sources */,
+				F20085F1A0C224D272E54D2C /* SmartScriptModel.swift in Sources */,
+				EE46811972F756811FD188D7 /* SmartScriptView.swift in Sources */,
+				8D3A22504B5747BA683E90D4 /* SpawnsView.swift in Sources */,
+				4B072924D9E2080BEA0C9638 /* StockDiffTab.swift in Sources */,
+				ADBB78AC8F85E90C75D34B73 /* StockDiffView.swift in Sources */,
+				B05B53F0286C6DFD72E57F8C /* StockReference.swift in Sources */,
+				776E84E6AE0DCF787003B889 /* Theme.swift in Sources */,
+				B003BA830A68909AA0B0E564 /* ToolViews.swift in Sources */,
+				C701C019B545D61661609B26 /* TrainerView.swift in Sources */,
+				BE1320102B45F27EE73C5C46 /* WMOModel.swift in Sources */,
+				EBCA4DD8399F1DDDE0A66F88 /* WaypointEditorView.swift in Sources */,
+				EA1EE17F1F8F6B29E90FD569 /* WaypointModel.swift in Sources */,
+				B3E19ADF2CD04FFE53CC5737 /* WorldDatabase.swift in Sources */,
+				13DA036519832D4024A61947 /* WorldMapData.swift in Sources */,
+				57533892A6B07C98FB5040F2 /* WowTheme.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		0C6EB265F2D87A2B18DC830A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = AzerothCoreBuilder/Resources/AzerothCoreBuilder.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = AzerothCoreBuilder/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = ch.azerothcore.builder;
+				PRODUCT_NAME = "AzerothCore Builder";
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		4128DA52785CB2928F5CED3F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		4EF3246C9163BF02A0901A36 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		88DD242BCD2EC5F3FB9EFC1B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = AzerothCoreBuilder/Resources/AzerothCoreBuilder.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = AzerothCoreBuilder/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = ch.azerothcore.builder;
+				PRODUCT_NAME = "AzerothCore Builder";
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		768F164F6E70832408A8AC78 /* Build configuration list for PBXProject "AzerothCoreBuilder" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4128DA52785CB2928F5CED3F /* Debug */,
+				4EF3246C9163BF02A0901A36 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		BA59E2288EA3D46E2B0538CD /* Build configuration list for PBXNativeTarget "AzerothCoreBuilder" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				88DD242BCD2EC5F3FB9EFC1B /* Debug */,
+				0C6EB265F2D87A2B18DC830A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = B9AB5403755B31D5B2DD77D0 /* Project object */;
+}
