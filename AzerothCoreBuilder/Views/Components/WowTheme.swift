@@ -91,7 +91,7 @@ enum Wow {
         "mappin.circle": "INV_Box_01",
         "hammer.fill": "INV_Hammer_20",
         "stethoscope": "Spell_Holy_Restoration",
-        "externaldrive.fill": "INV_Crate_04",
+        "externaldrive.fill": "INV_Misc_Bag_10",
         "rectangle.and.pencil.and.ellipsis": "INV_Inscription_Scroll",
         "arrow.triangle.2.circlepath": "Spell_Holy_BorrowedTime",
         "doc.text.fill": "INV_Misc_Book_04",

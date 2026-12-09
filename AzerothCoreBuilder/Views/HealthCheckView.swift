@@ -5,6 +5,14 @@ struct HealthCheckView: View {
     @State private var checker: HealthChecker?
     @State private var expanded: Set<String> = []
     @State private var confirm: (result: HealthCheckResult, issues: [HealthIssue])?
+    /// Run the check right away (used for screenshots / when opened from elsewhere)
+    var autoRun = false
+    var everything = false
+
+    init(autoRun: Bool = false, everything: Bool = false) {
+        self.autoRun = autoRun
+        self.everything = everything
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -13,7 +21,12 @@ struct HealthCheckView: View {
         .navigationTitle("World Check")
         .navigationSubtitle("Find problems before your players do")
         .task {
-            if checker == nil { checker = HealthChecker(app: app) }
+            if checker == nil {
+                let c = HealthChecker(app: app)
+                c.customOnly = !everything
+                checker = c
+                if autoRun { await c.run(); expanded = Set(c.results.prefix(1).map(\.id)) }
+            }
         }
         .sheet(isPresented: Binding(get: { confirm != nil }, set: { if !$0 { confirm = nil } })) {
             if let c = confirm, let checker {
