@@ -398,7 +398,9 @@ struct GameObjectCard: View {
         let type = i("type")
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                GameObjectTypeIcon(type: type, size: 34)
+                ModelThumbnail(kind: .gameObject, kindKey: "g", displayID: i("displayId"), size: 34) {
+                    GameObjectTypeIcon(type: type, size: 34)
+                }
                 VStack(alignment: .leading) {
                     Text(model.displayName).wowHeadline()
                     Text(GameEnums.gameObjectType.name(for: type) ?? "Type \(type)").foregroundStyle(.secondary)

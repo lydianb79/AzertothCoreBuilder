@@ -99,7 +99,18 @@ struct RecordEditorView: View {
             if model.def.kind == .item {
                 ItemIconView(displayID: model.value("displayid").int ?? 0, quality: model.value("Quality").int ?? 1, size: 46)
             } else {
-                IconTile(symbol: model.def.kind.icon, color: model.def.kind.tint, size: 46)
+                switch model.def.kind {
+                case .gameObject:
+                    ModelThumbnail(kind: .gameObject, kindKey: "g", displayID: model.value("displayId").int ?? 0, size: 46) {
+                        GameObjectTypeIcon(type: model.value("type").int ?? -1, size: 46)
+                    }
+                case .creature:
+                    ModelThumbnail(kind: .creature, kindKey: "c", displayID: model.firstCreatureDisplay, size: 46) {
+                        IconTile(symbol: model.def.kind.icon, color: model.def.kind.tint, size: 46)
+                    }
+                default:
+                    IconTile(symbol: model.def.kind.icon, color: model.def.kind.tint, size: 46)
+                }
             }
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 8) {

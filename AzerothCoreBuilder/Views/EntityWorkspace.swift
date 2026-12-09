@@ -172,7 +172,8 @@ struct EntityWorkspace: View {
                     if let list { EntityListView(list: list, selection: selectionBinding) }
                     else { Color.clear }
                 }
-                .frame(minWidth: list?.preferredWidth ?? 320, idealWidth: list?.preferredWidth ?? 320, maxWidth: 560)
+                // Full height always — an empty list must not shrink the pane (and with it the whole window content)
+                .frame(minWidth: list?.preferredWidth ?? 320, idealWidth: list?.preferredWidth ?? 320, maxWidth: 560, maxHeight: .infinity, alignment: .top)
             }
 
             Group {
@@ -314,12 +315,28 @@ struct EntityListView: View {
             if let err = list.error {
                 EmptyStateView(symbol: "exclamationmark.triangle", title: "Query failed", message: err)
             } else if list.rows.isEmpty && !list.isLoading {
-                EmptyStateView(symbol: "magnifyingglass", title: "Nothing found",
-                               message: list.filter == .custom && list.active.isEmpty ? "You have no custom \(list.def.kind.title.lowercased()) yet. Press ⌘N to create one." : "Try another search or fewer filters.")
+                VStack(spacing: 12) {
+                    EmptyStateView(symbol: "magnifyingglass", title: "Nothing found",
+                                   message: list.filter == .custom && list.active.isEmpty && list.query.isEmpty
+                                       ? "You have no custom \(list.def.kind.title.lowercased()) yet. Press ⌘N to create one."
+                                       : "Nothing matches the search and filters.")
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack {
+                        if !list.active.isEmpty || !list.query.isEmpty {
+                            Button("Clear Filters") { list.active = [:]; list.query = ""; list.scheduleReload(immediate: true) }
+                        }
+                        if list.filter != .all {
+                            Button("Show All") { list.filter = .all }
+                        }
+                    }
+                }
+                .padding(.top, 30)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             } else {
                 table
             }
         }
+        .frame(maxHeight: .infinity, alignment: .top)
         .task { if list.def.kind == .creature || list.def.kind == .gameObject { await app.spawnZones.build(app) } }
         .onChange(of: app.spawnZones.state) { if list.active.values.contains(where: { $0.zone != nil }) { list.scheduleReload(immediate: true) } }
     }

@@ -672,3 +672,11 @@ extension RecordEditorModel {
         return out
     }
 }
+
+extension RecordEditorModel {
+    /// First creature display (creature_template_model, or the legacy modelid1…4 columns).
+    var firstCreatureDisplay: Int64 {
+        if let d = related["models"]?.rows.compactMap({ $0.values["CreatureDisplayID"]?.int }).first(where: { $0 > 0 }) { return d }
+        return (1...4).compactMap { value("modelid\($0)").int }.first { $0 > 0 } ?? 0
+    }
+}

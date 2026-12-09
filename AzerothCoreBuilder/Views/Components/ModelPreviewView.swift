@@ -253,3 +253,46 @@ struct ArmorPreviewCard: View {
         }
     }
 }
+
+// MARK: - Thumbnails
+
+/// Small rendered pictures of models (cached), used where WoW has no icon — e.g. game objects.
+actor ModelThumbnails {
+    static let shared = ModelThumbnails()
+    private var cache: [String: NSImage] = [:]
+    private var failed: Set<String> = []
+
+    func image(_ lib: ModelLibrary, kind: ModelLibrary.Kind, displayID: Int64, key: String) async -> NSImage? {
+        if let i = cache[key] { return i }
+        if failed.contains(key) { return nil }
+        let img = await Task.detached(priority: .utility) { () -> NSImage? in
+            guard let mesh = try? lib.mesh(kind: kind, displayID: displayID), !mesh.positions.isEmpty else { return nil }
+            return ModelScene.snapshot(mesh, size: CGSize(width: 128, height: 128))
+        }.value
+        if let img { cache[key] = img } else { failed.insert(key) }
+        return img
+    }
+}
+
+/// A rendered model picture in an icon slot, with a fallback while it renders or when there is no model.
+struct ModelThumbnail<Fallback: View>: View {
+    @Environment(AppModel.self) private var envApp: AppModel?
+    let kind: ModelLibrary.Kind
+    let kindKey: String
+    let displayID: Int64
+    var size: CGFloat = 46
+    @ViewBuilder let fallback: () -> Fallback
+    @State private var image: NSImage?
+
+    var body: some View {
+        Group {
+            if let image { WowIconSlot(image: image, symbol: "cube.fill", tint: .teal, size: size) }
+            else { fallback() }
+        }
+        .task(id: "\(kindKey)-\(displayID)-\((envApp ?? AppModel.current)?.models != nil)") {
+            image = nil
+            guard displayID > 0, let lib = (envApp ?? AppModel.current)?.models else { return }
+            image = await ModelThumbnails.shared.image(lib, kind: kind, displayID: displayID, key: "\(kindKey)\(displayID)")
+        }
+    }
+}
