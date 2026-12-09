@@ -11,6 +11,7 @@ enum SidebarItem: Hashable, Identifiable {
     case changes
     case module
     case stockDiff
+    case worldCheck
     var id: Self { self }
 
     var title: String {
@@ -24,6 +25,7 @@ enum SidebarItem: Hashable, Identifiable {
         case .changes: return "Change Log"
         case .module: return "Module Export"
         case .stockDiff: return "Stock Diff"
+        case .worldCheck: return "World Check"
         }
     }
     var icon: String {
@@ -37,6 +39,7 @@ enum SidebarItem: Hashable, Identifiable {
         case .changes: return "clock.arrow.circlepath"
         case .module: return "shippingbox.fill"
         case .stockDiff: return "arrow.triangle.branch"
+        case .worldCheck: return "stethoscope"
         }
     }
     var tint: Color {
@@ -50,6 +53,7 @@ enum SidebarItem: Hashable, Identifiable {
         case .changes: return .pink
         case .module: return .brown
         case .stockDiff: return .orange
+        case .worldCheck: return .green
         }
     }
 }

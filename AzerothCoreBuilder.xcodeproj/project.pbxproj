@@ -40,6 +40,7 @@
 		99C8DC4F66F824F927691433 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F11E15BFB9BA377D15B9E45 /* SettingsView.swift */; };
 		A298534B2283E09D8B60E870 /* ADTFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 038DCA54EC2B352A67CE5B82 /* ADTFile.swift */; };
 		A621443AAC07D5A68E848323 /* GossipView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFB14EF2038996570EBCBFF6 /* GossipView.swift */; };
+		A99A5BD05929475EC664FCC4 /* HealthCheckView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F6C96468F2ADB5D81DFDE34 /* HealthCheckView.swift */; };
 		ADBB78AC8F85E90C75D34B73 /* StockDiffView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39E015F2041D85961866A2A1 /* StockDiffView.swift */; };
 		B003BA830A68909AA0B0E564 /* ToolViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D82307155E3B3A8CF51A6AB /* ToolViews.swift */; };
 		B05B53F0286C6DFD72E57F8C /* StockReference.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4599EA3C4B54502EFC12528F /* StockReference.swift */; };
@@ -53,6 +54,7 @@
 		D098AD068BD371FE85FFA8C8 /* RecordEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D576B567E34BDF1B02E324A5 /* RecordEditorView.swift */; };
 		D1C2C4DD8C29469FBEC6A630 /* WorldScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94C2B713AECBD7D141FDE981 /* WorldScene.swift */; };
 		D804D5D4ADE52A996B65EA6B /* ZoneIndex.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A55608A000D4C10ED68E461 /* ZoneIndex.swift */; };
+		D9C6A23D53F6F18FC02AFD73 /* HealthCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = D265DCC2DEBA821DC8C227DF /* HealthCheck.swift */; };
 		DAE9646782328B59F8D10DE1 /* MapViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25FC9A91F0E799139E9524E9 /* MapViews.swift */; };
 		E002F647449CCA006D45C371 /* ListFilters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B119B4522E0096D5914A112 /* ListFilters.swift */; };
 		EA1EE17F1F8F6B29E90FD569 /* WaypointModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7B42F73F58A22013C687A93 /* WaypointModel.swift */; };
@@ -73,6 +75,7 @@
 		175FA76A5DFDEC2B4EBE34F8 /* ModelScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelScene.swift; sourceTree = "<group>"; };
 		1936B4EAAD761791F8BD0E3C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		1E3E3CDB37EF096A03DE7A42 /* TeleportButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeleportButton.swift; sourceTree = "<group>"; };
+		1F6C96468F2ADB5D81DFDE34 /* HealthCheckView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthCheckView.swift; sourceTree = "<group>"; };
 		21D3FB66DCF6E3558F5E4FEF /* Services.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Services.swift; sourceTree = "<group>"; };
 		25FC9A91F0E799139E9524E9 /* MapViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapViews.swift; sourceTree = "<group>"; };
 		2BC393B3B083ABA40413A5A3 /* WorldMapData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldMapData.swift; sourceTree = "<group>"; };
@@ -113,6 +116,7 @@
 		C4678976E035856510D88C96 /* PathsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PathsView.swift; sourceTree = "<group>"; };
 		C80B93E791949E57AB567EFF /* SpawnsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpawnsView.swift; sourceTree = "<group>"; };
 		CDA21EA5A672737EF0AEAC9C /* SQLValue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SQLValue.swift; sourceTree = "<group>"; };
+		D265DCC2DEBA821DC8C227DF /* HealthCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthCheck.swift; sourceTree = "<group>"; };
 		D52C008B228397D1438B30E8 /* AzerothCoreBuilder.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AzerothCoreBuilder.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D576B567E34BDF1B02E324A5 /* RecordEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordEditorView.swift; sourceTree = "<group>"; };
 		D956EA84A1BF0DCB2B46EEE4 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
@@ -129,6 +133,7 @@
 			children = (
 				532D3A4F655776786E8D1D81 /* ConnectView.swift */,
 				396B284C7EDEB2B8A2F77B11 /* EntityWorkspace.swift */,
+				1F6C96468F2ADB5D81DFDE34 /* HealthCheckView.swift */,
 				3B119B4522E0096D5914A112 /* ListFilters.swift */,
 				0769BEF558B51019E0D3478F /* MainView.swift */,
 				30FDFB15D39F54204196812B /* ModuleExportView.swift */,
@@ -194,6 +199,7 @@
 			children = (
 				D956EA84A1BF0DCB2B46EEE4 /* AppModel.swift */,
 				881635C4655E015F0EC88D1F /* GossipModel.swift */,
+				D265DCC2DEBA821DC8C227DF /* HealthCheck.swift */,
 				0106604225501AE130617755 /* ModuleExporter.swift */,
 				E3A7C35CD4E65630104CF7F7 /* RecordEditorModel.swift */,
 				21D3FB66DCF6E3558F5E4FEF /* Services.swift */,
@@ -349,6 +355,8 @@
 				F1E965569E6FD81EF2935200 /* GameEnums.swift in Sources */,
 				81F9595115D98F9B519A9454 /* GossipModel.swift in Sources */,
 				A621443AAC07D5A68E848323 /* GossipView.swift in Sources */,
+				D9C6A23D53F6F18FC02AFD73 /* HealthCheck.swift in Sources */,
+				A99A5BD05929475EC664FCC4 /* HealthCheckView.swift in Sources */,
 				E002F647449CCA006D45C371 /* ListFilters.swift in Sources */,
 				92E55990C7D57991AE4C70A5 /* M2Animation.swift in Sources */,
 				4440B1905854FAC048F4275D /* M2Model.swift in Sources */,

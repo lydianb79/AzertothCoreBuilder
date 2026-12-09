@@ -90,6 +90,7 @@ enum Wow {
         "mappin.circle.fill": "Ability_Hunter_Pet_Wolf",
         "mappin.circle": "INV_Box_01",
         "hammer.fill": "INV_Hammer_20",
+        "stethoscope": "Spell_Holy_Restoration",
         "rectangle.and.pencil.and.ellipsis": "INV_Inscription_Scroll",
         "arrow.triangle.2.circlepath": "Spell_Holy_BorrowedTime",
         "doc.text.fill": "INV_Misc_Book_04",
