@@ -12,6 +12,11 @@ struct MainView: View {
                 }
                 Section { ForEach(EntityKind.allCases) { row(.entity($0)) } } header: { sectionHeader("Content") }
                 Section {
+                    row(.spells)
+                    row(.talents)
+                    row(.skills)
+                } header: { sectionHeader("Spells & Skills") }
+                Section {
                     row(.teleports)
                     row(.paths)
                 } header: { sectionHeader("World") }
@@ -90,6 +95,9 @@ struct MainView: View {
         case .stockDiff: StockDiffView()
         case .worldCheck: HealthCheckView()
         case .backups: BackupView()
+        case .spells: SpellsView()
+        case .talents: TalentsView()
+        case .skills: SkillsView()
         }
     }
 }

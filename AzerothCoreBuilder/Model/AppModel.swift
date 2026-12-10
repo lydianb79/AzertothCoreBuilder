@@ -13,6 +13,9 @@ enum SidebarItem: Hashable, Identifiable {
     case stockDiff
     case worldCheck
     case backups
+    case spells
+    case talents
+    case skills
     var id: Self { self }
 
     var title: String {
@@ -28,6 +31,9 @@ enum SidebarItem: Hashable, Identifiable {
         case .stockDiff: return "Stock Diff"
         case .worldCheck: return "World Check"
         case .backups: return "Backups"
+        case .spells: return "Spells"
+        case .talents: return "Talents"
+        case .skills: return "Skills & Professions"
         }
     }
     var icon: String {
@@ -43,6 +49,9 @@ enum SidebarItem: Hashable, Identifiable {
         case .stockDiff: return "arrow.triangle.branch"
         case .worldCheck: return "stethoscope"
         case .backups: return "externaldrive.fill"
+        case .spells: return "wand.and.stars"
+        case .talents: return "point.3.connected.trianglepath.dotted"
+        case .skills: return "hammer.fill"
         }
     }
     var tint: Color {
@@ -58,6 +67,9 @@ enum SidebarItem: Hashable, Identifiable {
         case .stockDiff: return .orange
         case .worldCheck: return .green
         case .backups: return .blue
+        case .spells: return .purple
+        case .talents: return .orange
+        case .skills: return .brown
         }
     }
 }
@@ -145,6 +157,11 @@ final class AppModel {
     private(set) var client: MPQChain?
     private(set) var minimap: MinimapStore?
     private(set) var models: ModelLibrary?
+    /// Spells, skills and talents from the client (loaded on first use)
+    private(set) var spellBook: SpellBook?
+    private(set) var spellBookLoading = false
+    /// Spell to show when the Spells page opens
+    var spellFocus: Int64?
     /// Server-extracted .map files: ground heights.
     var mapsFolderPath: String?
     private(set) var terrain: TerrainStore?
@@ -262,6 +279,20 @@ final class AppModel {
     func open(_ kind: EntityKind, id: Int64) {
         section = .entity(kind)
         selection[kind] = id
+    }
+
+    func openSpell(_ id: Int64) {
+        spellFocus = id
+        section = .spells
+    }
+
+    /// Reads spells, skills and talents from the client once (a few seconds).
+    func ensureSpellBook() async {
+        guard spellBook == nil, !spellBookLoading, let chain = client else { return }
+        spellBookLoading = true
+        let book = await Task.detached(priority: .userInitiated) { SpellBook.load(chain: chain) }.value
+        spellBook = book
+        spellBookLoading = false
     }
 
     func show(_ style: Toast.Style, _ message: String) {
@@ -388,6 +419,7 @@ final class AppModel {
                 let dbc = DBCStore.load(chain: chain)
                 await MainActor.run {
                     self.client = chain
+                    self.spellBook = nil
                     self.minimap = mm
                     self.models = ModelLibrary(chain: chain)
                     self.clientDBC = dbc
