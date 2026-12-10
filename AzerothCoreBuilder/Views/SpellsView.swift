@@ -144,20 +144,26 @@ private struct SpellsBrowser: View {
     @Environment(AppModel.self) private var app
     let book: SpellBook
     enum Filter: String, CaseIterable, Identifiable {
-        case all = "All", classSpells = "Class", talents = "Talents", recipes = "Recipes", server = "Server Data"
+        case all = "All", classSpells = "Class", talents = "Talents", recipes = "Recipes", server = "Server Data", custom = "Custom"
         var id: String { rawValue }
     }
     @State private var query = ""
     @State private var filter: Filter = .all
     @State private var family = 0
     @State private var selected: Int?
+    @State private var customSelected: Int?
     @State private var serverIDs: Set<Int> = []
     @State private var results: [Int] = []
 
     var body: some View {
         SplitPane(.leading, key: "spells.list", defaultWidth: 340, minWidth: 260, maxWidth: 520) {
-            if let id = selected, book.spell(id) != nil {
+            if filter == .custom, let id = customSelected, let cs = app.clientPatch.project.spells?.first(where: { $0.id == id }) {
+                CustomSpellEditor(book: book, spell: cs).id(id)
+            } else if filter != .custom, let id = selected, book.spell(id) != nil {
                 SpellDetailView(book: book, spellID: id).id(id)
+            } else if filter == .custom {
+                ContentUnavailableView("Your custom spells", systemImage: "sparkles",
+                                       description: Text("Open any spell and use Make Custom Copy to start one: it becomes a new spell with its own ID, sent to the server and the client patch."))
             } else {
                 ContentUnavailableView("Choose a spell", systemImage: "wand.and.stars",
                                        description: Text("\(book.sortedIDs.count.formatted()) spells from your client. Search by name or ID."))
@@ -172,6 +178,9 @@ private struct SpellsBrowser: View {
         }
         .onChange(of: app.spellFocus) {
             if let f = app.spellFocus { selected = Int(f); query = String(f); app.spellFocus = nil; refresh() }
+        }
+        .onChange(of: app.customSpellFocus) {
+            if let c = app.customSpellFocus { filter = .custom; customSelected = c; app.customSpellFocus = nil }
         }
     }
 
@@ -195,8 +204,29 @@ private struct SpellsBrowser: View {
                 Spacer()
             }
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 1) {
-                    ForEach(results, id: \.self) { id in row(id) }
+                if filter == .custom {
+                    LazyVStack(alignment: .leading, spacing: 1) {
+                        ForEach(app.clientPatch.project.spells ?? []) { cs in
+                            Button { customSelected = cs.id } label: {
+                                HStack(spacing: 8) {
+                                    SpellBookIcon(path: book.iconPath(spell: cs.baseID), size: 26)
+                                    VStack(alignment: .leading, spacing: 1) {
+                                        Text(cs.name).foregroundStyle(customSelected == cs.id ? Wow.gold : Wow.cream).lineLimit(1)
+                                        Text("#\(cs.id) · from \(book.spell(cs.baseID)?.name ?? "spell \(cs.baseID)")").font(.caption).foregroundStyle(Wow.muted)
+                                    }
+                                    Spacer()
+                                }
+                                .padding(.vertical, 3).padding(.horizontal, 6)
+                                .background(RoundedRectangle(cornerRadius: 4).fill(customSelected == cs.id ? Wow.red.opacity(0.35) : .clear))
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                } else {
+                    LazyVStack(alignment: .leading, spacing: 1) {
+                        ForEach(results, id: \.self) { id in row(id) }
+                    }
                 }
             }
         }
@@ -250,6 +280,7 @@ private struct SpellsBrowser: View {
                 (book.skillsBySpell[id]?.contains { [9, 11].contains(book.skills[$0]?.category ?? 0) } ?? false) && !(book.spell(id)?.createdItems.isEmpty ?? true)
             }
         case .server: ids = ids.filter { serverIDs.contains($0) }
+        case .custom: break
         }
         results = Array(ids.prefix(1000))
         if selected == nil { selected = results.first }
@@ -362,6 +393,9 @@ struct SpellDetailView: View {
                 .font(.callout).foregroundStyle(Wow.muted)
             }
             Spacer()
+            Button { Task { await makeCustomCopy() } } label: { Label("Make Custom Copy", systemImage: "plus.square.on.square") }
+                .buttonStyle(WowSecondaryButtonStyle())
+                .help("A new spell with its own ID, based on this one — edit its values, then it goes to the server and your client patch")
             Link(destination: URL(string: "https://www.wowhead.com/wotlk/spell=\(spellID)")!) {
                 Label("Wowhead", systemImage: "arrow.up.right.square")
             }
@@ -506,6 +540,17 @@ struct SpellDetailView: View {
             Text(title).font(.callout.weight(.semibold)).foregroundStyle(Wow.cream)
             c()
         }
+    }
+
+    private func makeCustomCopy() async {
+        guard let chain = app.client, let base = book.spell(spellID) else { return }
+        var id = app.clientPatch.maxSpellID(chain: chain)
+        if let m = try? await app.db?.query("SELECT COALESCE(MAX(`ID`), 0) FROM `spell_dbc`").rows.first?[0].int { id = max(id, Int(m)) }
+        let cs = CustomSpell(id: id + 1, baseID: spellID, name: base.name + " (custom)", rank: base.rank,
+                             description: base.description, tooltip: base.tooltip)
+        app.clientPatch.project.spells = (app.clientPatch.project.spells ?? []) + [cs]
+        app.clientPatch.save()
+        app.customSpellFocus = cs.id
     }
 
     static func loadUsage(_ db: WorldDatabase, _ id: Int) async -> Usage {

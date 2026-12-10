@@ -164,7 +164,8 @@ extension ClientPatch {
     /// Adds the client side of race / class combinations to the patch's DBC files.
     func buildCombos(chain: MPQChain, into files: inout [(name: String, data: Data)], notes: inout [String]) {
         let combos = project.combos ?? []
-        guard !combos.isEmpty else { return }
+        let outfits = project.outfits ?? []
+        guard !combos.isEmpty || !outfits.isEmpty else { return }
         var outfitIDs: UInt32 = 0, skillIDs: UInt32 = 0
         var newSkills: [Data] = [], newOutfits: [Data] = []
         let existing = RaceClass.clientCombos(chain: chain, excluding: project.patchName)
@@ -173,17 +174,32 @@ extension ClientPatch {
             let r = RaceClass.clientRows(for: c, from: t, chain: chain, patchName: project.patchName, outfitIDs: &outfitIDs, skillIDs: &skillIDs)
             newSkills += r.skills; newOutfits += r.outfits
         }
-        if let d = chain.read("DBFilesClient\\CharBaseInfo.dbc", excluding: project.patchName), let f = try? DBCFile(data: d) {
+        if !combos.isEmpty, let d = chain.read("DBFilesClient\\CharBaseInfo.dbc", excluding: project.patchName), let f = try? DBCFile(data: d) {
             var w = DBCWriter(f)
             for c in combos where !existing.contains(c) { w.append(raw: Data([UInt8(c.race), UInt8(c.cls)])) }
             files.append(("DBFilesClient\\CharBaseInfo.dbc", w.data()))
         }
-        for (name, recs) in [("SkillRaceClassInfo", newSkills), ("CharStartOutfit", newOutfits)] where !recs.isEmpty {
-            if let d = chain.read("DBFilesClient\\\(name).dbc", excluding: project.patchName), let f = try? DBCFile(data: d) {
-                var w = DBCWriter(f)
-                for r in recs { w.put(r) }
-                files.append(("DBFilesClient\\\(name).dbc", w.data()))
+        if !newSkills.isEmpty, let d = chain.read("DBFilesClient\\SkillRaceClassInfo.dbc", excluding: project.patchName), let f = try? DBCFile(data: d) {
+            var w = DBCWriter(f)
+            for r in newSkills { w.put(r) }
+            files.append(("DBFilesClient\\SkillRaceClassInfo.dbc", w.data()))
+        }
+        if (!newOutfits.isEmpty || !outfits.isEmpty), let d = chain.read("DBFilesClient\\CharStartOutfit.dbc", excluding: project.patchName), let f = try? DBCFile(data: d) {
+            var w = DBCWriter(f)
+            for r in newOutfits { w.put(r) }
+            // Changed outfits: edit the matching record, or add one
+            for o in outfits {
+                if var rec = w.allRecords.first(where: { o.matches($0) }) {
+                    o.apply(to: &rec); w.put(rec)
+                } else {
+                    var rec = Data(count: w.recordSize)
+                    outfitIDs = max(outfitIDs, w.maxID) + 1
+                    DBCWriter.set(&rec, 0, outfitIDs)
+                    DBCWriter.set(&rec, 1, UInt32(o.race) | UInt32(o.cls) << 8 | UInt32(o.gender) << 16)
+                    o.apply(to: &rec); w.put(rec)
+                }
             }
+            files.append(("DBFilesClient\\CharStartOutfit.dbc", w.data()))
         }
     }
 }

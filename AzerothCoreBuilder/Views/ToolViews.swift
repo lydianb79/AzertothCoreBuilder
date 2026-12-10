@@ -200,6 +200,8 @@ struct ChangeLogView: View {
     @Environment(AppModel.self) private var app
     @State private var selection = Set<UUID>()
     @State private var confirmClear = false
+    @State private var undoing: ChangeEntry?
+    @State private var busy = false
 
     var body: some View {
         let entries = app.journal.entries
@@ -213,14 +215,24 @@ struct ChangeLogView: View {
                         HStack(spacing: 10) {
                             IconTile(symbol: e.kind?.icon ?? "terminal.fill", color: e.kind?.tint ?? .gray, size: 24)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(e.title).lineLimit(1)
-                                Text(e.date.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary)
+                                Text(e.title).lineLimit(1).strikethrough(e.undone == true)
+                                HStack(spacing: 6) {
+                                    Text(e.date.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary)
+                                    if e.undone == true { Badge(text: "UNDONE", color: .gray) }
+                                    else if e.undo == nil { Text("· can't be undone").font(.caption).foregroundStyle(.tertiary) }
+                                }
+                            }
+                            Spacer()
+                            if e.undo != nil && e.undone != true {
+                                Button { undoing = e } label: { Image(systemName: "arrow.uturn.backward.circle") }
+                                    .buttonStyle(.borderless).help("Undo this change in the database")
                             }
                         }
                         .padding(.vertical, 2)
                         .tag(e.id)
                         .contextMenu {
                             if let k = e.kind, let id = e.entityID { Button("Open \(k.singular)") { app.open(k, id: id) } }
+                            if e.undo != nil && e.undone != true { Button("Undo This Change…") { undoing = e } }
                         }
                     }
                 }
@@ -244,11 +256,38 @@ struct ChangeLogView: View {
                     .disabled(entries.isEmpty)
             }
         }
+        .confirmationDialog("Undo “\(undoing?.title ?? "")”?", isPresented: Binding(get: { undoing != nil }, set: { if !$0 { undoing = nil } }),
+                            presenting: undoing) { e in
+            Button("Undo Change", role: .destructive) { Task { await undo(e) } }
+            Button("Cancel", role: .cancel) {}
+        } message: { e in
+            let later = entries.prefix { $0.id != e.id }.filter { $0.undone != true }.count
+            Text("Puts the records back exactly as they were before this change (\(e.undo?.count ?? 0) statement\(e.undo?.count == 1 ? "" : "s")).\(later > 0 ? " \(later) later change\(later == 1 ? " was" : "s were") saved after it — if they touched the same records, those edits are reverted too." : "") The undo itself is logged and can be undone again.")
+        }
         .confirmationDialog("Clear the change log?", isPresented: $confirmClear) {
             Button("Remove Selected", role: .destructive) { app.journal.remove(selection); selection = [] }.disabled(selection.isEmpty)
             Button("Clear Everything", role: .destructive) { app.journal.clear(); selection = [] }
         } message: {
             Text("This only removes the history in this app — the database is not changed.")
+        }
+    }
+
+    private func undo(_ e: ChangeEntry) async {
+        guard let db = app.db, let undo = e.undo else { return }
+        guard e.database == db.worldName else {
+            app.show(.error, "This change was made in \(e.database); you're connected to \(db.worldName).")
+            return
+        }
+        busy = true; defer { busy = false }
+        do {
+            try await db.transaction(undo)
+            app.journal.markUndone(e.id)
+            app.journal.add(ChangeEntry(title: "Undid: \(e.title)", kind: e.kind, entityID: e.entityID, sql: undo.joined(separator: "\n"), database: db.worldName))
+            app.names.clear()
+            app.listRevision += 1
+            app.show(.success, "Undone — reopen the record to see it (and reload on the server if needed)")
+        } catch {
+            app.show(.error, error.localizedDescription)
         }
     }
 

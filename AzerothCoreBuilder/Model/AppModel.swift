@@ -19,6 +19,7 @@ enum SidebarItem: Hashable, Identifiable {
     case conditions
     case clientPatch
     case races
+    case itemSets
     var id: Self { self }
 
     var title: String {
@@ -40,6 +41,7 @@ enum SidebarItem: Hashable, Identifiable {
         case .conditions: return "Conditions"
         case .clientPatch: return "Client Patch"
         case .races: return "Races & Classes"
+        case .itemSets: return "Item Sets"
         }
     }
     var icon: String {
@@ -61,6 +63,7 @@ enum SidebarItem: Hashable, Identifiable {
         case .conditions: return "checklist"
         case .clientPatch: return "paintbrush.pointed.fill"
         case .races: return "person.3.fill"
+        case .itemSets: return "square.stack.3d.up.fill"
         }
     }
     var tint: Color {
@@ -82,6 +85,7 @@ enum SidebarItem: Hashable, Identifiable {
         case .conditions: return .teal
         case .clientPatch: return .pink
         case .races: return .indigo
+        case .itemSets: return .purple
         }
     }
 }
@@ -178,6 +182,8 @@ final class AppModel {
     private(set) var spellBookLoading = false
     /// Spell to show when the Spells page opens
     var spellFocus: Int64?
+    /// Custom spell to open on the Spells page
+    var customSpellFocus: Int?
     /// Server-extracted .map files: ground heights.
     var mapsFolderPath: String?
     private(set) var terrain: TerrainStore?

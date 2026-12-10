@@ -90,26 +90,7 @@ final class SpellBook: @unchecked Sendable {
         var all: [Int: Spell] = [:]
         all.reserveCapacity(f.recordCount)
         for r in 0..<f.recordCount {
-            var s = Spell(id: i(r, 0))
-            s.name = f.localized(r, 136); s.rank = f.localized(r, 153)
-            s.description = f.localized(r, 170); s.tooltip = f.localized(r, 187)
-            s.attributes = i(r, 4); s.dispel = i(r, 2); s.mechanic = i(r, 3)
-            s.castTimeIndex = i(r, 28); s.recovery = i(r, 29); s.categoryRecovery = i(r, 30)
-            s.procChance = i(r, 35); s.procCharges = i(r, 36)
-            s.maxLevel = i(r, 37); s.baseLevel = i(r, 38); s.spellLevel = i(r, 39)
-            s.durationIndex = i(r, 40); s.powerType = i(r, 41); s.manaCost = i(r, 42)
-            s.rangeIndex = i(r, 46); s.stackAmount = i(r, 49)
-            s.totems = [i(r, 50), i(r, 51)].filter { $0 > 0 }
-            for k in 0..<8 where i(r, 52 + k) > 0 { s.reagents.append((i(r, 52 + k), max(1, i(r, 60 + k)))) }
-            for e in 0..<3 where i(r, 71 + e) != 0 {
-                s.effects.append(Effect(type: i(r, 71 + e), aura: i(r, 95 + e), basePoints: i(r, 80 + e), dieSides: i(r, 74 + e),
-                                        targetA: i(r, 86 + e), targetB: i(r, 89 + e), radiusIndex: i(r, 92 + e),
-                                        amplitude: i(r, 98 + e), chainTargets: i(r, 104 + e), itemType: i(r, 107 + e),
-                                        misc: i(r, 110 + e), miscB: i(r, 113 + e), triggerSpell: i(r, 116 + e),
-                                        pointsPerCombo: fl(r, 119 + e), multipleValue: fl(r, 101 + e)))
-            }
-            s.iconID = i(r, 133); s.manaCostPct = i(r, 204); s.family = i(r, 208)
-            s.maxTargets = i(r, 212); s.dmgClass = i(r, 213); s.schoolMask = i(r, 225)
+            let s = makeSpell(int: { i(r, $0) }, float: { fl(r, $0) }, string: { f.localized(r, $0) })
             all[s.id] = s
         }
         b.spells = all
@@ -167,6 +148,31 @@ final class SpellBook: @unchecked Sendable {
             }
         }
         return b
+    }
+
+    /// A spell from its Spell.dbc fields (the client file, or an edited copy of a record).
+    static func makeSpell(int i: (Int) -> Int, float fl: (Int) -> Float, string str: (Int) -> String) -> Spell {
+        var s = Spell(id: i(0))
+        s.name = str(136); s.rank = str(153)
+        s.description = str(170); s.tooltip = str(187)
+        s.attributes = i(4); s.dispel = i(2); s.mechanic = i(3)
+        s.castTimeIndex = i(28); s.recovery = i(29); s.categoryRecovery = i(30)
+        s.procChance = i(35); s.procCharges = i(36)
+        s.maxLevel = i(37); s.baseLevel = i(38); s.spellLevel = i(39)
+        s.durationIndex = i(40); s.powerType = i(41); s.manaCost = i(42)
+        s.rangeIndex = i(46); s.stackAmount = i(49)
+        s.totems = [i(50), i(51)].filter { $0 > 0 }
+        for k in 0..<8 where i(52 + k) > 0 { s.reagents.append((i(52 + k), max(1, i(60 + k)))) }
+        for e in 0..<3 where i(71 + e) != 0 {
+            s.effects.append(Effect(type: i(71 + e), aura: i(95 + e), basePoints: i(80 + e), dieSides: i(74 + e),
+                                    targetA: i(86 + e), targetB: i(89 + e), radiusIndex: i(92 + e),
+                                    amplitude: i(98 + e), chainTargets: i(104 + e), itemType: i(107 + e),
+                                    misc: i(110 + e), miscB: i(113 + e), triggerSpell: i(116 + e),
+                                    pointsPerCombo: fl(119 + e), multipleValue: fl(101 + e)))
+        }
+        s.iconID = i(133); s.manaCostPct = i(204); s.family = i(208)
+        s.maxTargets = i(212); s.dmgClass = i(213); s.schoolMask = i(225)
+        return s
     }
 
     func spell(_ id: Int) -> Spell? { spells[id] }

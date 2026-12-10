@@ -98,6 +98,28 @@ struct DBCWriter {
         if let i = index[id] { records[i] = record } else { index[id] = records.count; records.append(record) }
     }
 
+    /// The string at an offset of the string block.
+    func string(at offset: UInt32) -> String {
+        let o = Int(offset)
+        guard o > 0, o < strings.count else { return "" }
+        var end = strings.startIndex + o
+        while end < strings.endIndex && strings[end] != 0 { end += 1 }
+        return String(decoding: strings[(strings.startIndex + o)..<end], as: UTF8.self)
+    }
+
+    /// The record as a server table row (the *_dbc tables have one column per DBC field, in order).
+    func serverRow(_ record: Data, schema: TableSchema) -> [String: SQLValue] {
+        var row: [String: SQLValue] = [:]
+        for (i, c) in schema.columns.enumerated() where i < fieldCount {
+            let v = Self.u32(record, i)
+            if ["varchar", "char", "text", "mediumtext", "tinytext"].contains(c.dataType) { row[c.name] = .text(string(at: v)) }
+            else if c.isDecimal { row[c.name] = .double(Double(Float(bitPattern: v))) }
+            else if c.isUnsigned { row[c.name] = .integer(Int64(v)) }
+            else { row[c.name] = .integer(Int64(Int32(bitPattern: v))) }
+        }
+        return row
+    }
+
     /// Appends a record as is (tables without an ID column, like CharBaseInfo).
     mutating func append(raw record: Data) { records.append(record) }
 

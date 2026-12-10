@@ -130,6 +130,10 @@ private struct ComboDetail: View {
     @State private var originalStart: (x: Double, y: Double, z: Double)?
     @State private var tables: KeyedTablesModel?
     @State private var outfit: [Int: [Int64]] = [:]   // gender → items
+    @State private var editing = false
+    @State private var draft: [Int64] = []
+    @State private var draftGenders = 2                  // 0 male, 1 female, 2 both
+    @State private var pickItem = false
     private static let markerID = UUID()
 
     var body: some View {
@@ -188,18 +192,106 @@ private struct ComboDetail: View {
 
     private var outfitSection: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("START OUTFIT").font(Wow.font(11)).tracking(1.2).foregroundStyle(Wow.goldDim)
-            if outfit.isEmpty {
-                Text("No start outfit in the client data for this combination.").font(.callout).foregroundStyle(Wow.muted)
-            }
-            ForEach(outfit.keys.sorted(), id: \.self) { g in
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(g == 0 ? "Male" : "Female").font(.caption).foregroundStyle(Wow.muted)
-                    FlowLayout(spacing: 10) { ForEach(outfit[g] ?? [], id: \.self) { ItemLink(id: $0, iconSize: 22) } }
+            HStack {
+                Text("START OUTFIT").font(Wow.font(11)).tracking(1.2).foregroundStyle(Wow.goldDim)
+                Spacer()
+                if !editing {
+                    Button("Edit") { draft = outfit[0] ?? outfit[1] ?? []; draftGenders = outfit[0] == outfit[1] ? 2 : 0; editing = true }
+                        .buttonStyle(WowSecondaryButtonStyle()).controlSize(.small)
+                        .disabled(app.client == nil)
                 }
             }
-            Text("From CharStartOutfit (client data, also read by the server). Extra items can be added below.").font(.caption).foregroundStyle(Wow.muted)
+            if editing {
+                editor
+            } else {
+                if outfit.isEmpty {
+                    Text("No start outfit in the client data for this combination.").font(.callout).foregroundStyle(Wow.muted)
+                }
+                ForEach(outfit.keys.sorted(), id: \.self) { g in
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(g == 0 ? "Male" : "Female").font(.caption).foregroundStyle(Wow.muted)
+                        FlowLayout(spacing: 10) { ForEach(outfit[g] ?? [], id: \.self) { ItemLink(id: $0, iconSize: 22) } }
+                    }
+                }
+                Text("From CharStartOutfit — the server gives these items, the client shows them on the character screen.").font(.caption).foregroundStyle(Wow.muted)
+            }
         }
+        .sheet(isPresented: $pickItem) {
+            EntityPickerSheet(kind: .item) { id in if id > 0 && draft.count < 24 && !draft.contains(id) { draft.append(id) } }
+        }
+    }
+
+    private var editor: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Picker("For", selection: $draftGenders) { Text("Male and female").tag(2); Text("Male").tag(0); Text("Female").tag(1) }
+                .pickerStyle(.segmented).fixedSize()
+            ForEach(Array(draft.enumerated()), id: \.offset) { i, item in
+                HStack {
+                    ItemLink(id: item, iconSize: 22)
+                    Spacer()
+                    Button(role: .destructive) { draft.remove(at: i) } label: { Image(systemName: "trash") }.buttonStyle(.borderless)
+                }
+                .padding(4).background(RoundedRectangle(cornerRadius: 4).fill(.black.opacity(0.2)))
+            }
+            HStack {
+                Button { pickItem = true } label: { Label("Add Item…", systemImage: "plus") }.disabled(draft.count >= 24)
+                Spacer()
+                Button("Cancel") { editing = false }
+                Button("Save Outfit") { Task { await saveOutfit() } }.buttonStyle(WowButtonStyle())
+            }
+            .buttonStyle(WowSecondaryButtonStyle()).controlSize(.small)
+            Text("Saved to the server (charstartoutfit_dbc) and to your client patch — players see the new outfit on the character screen once they have the rebuilt patch.")
+                .font(.caption).foregroundStyle(Wow.muted).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func saveOutfit() async {
+        guard let db = app.db, let chain = app.client, let schema = try? await db.schema("charstartoutfit_dbc") else { return }
+        // Display and slot of each item (what the character screen needs)
+        var info: [Int64: (Int64, Int64)] = [:]
+        if !draft.isEmpty, let r = try? await db.query("SELECT `entry`, `displayid`, `InventoryType` FROM `item_template` WHERE `entry` IN (\(draft.map(String.init).joined(separator: ",")))") {
+            for row in r.rows { info[row[0].int ?? 0] = (row[1].int ?? 0, row[2].int ?? 0) }
+        }
+        let items = draft.map { OutfitItem(item: $0, display: info[$0]?.0 ?? 0, invType: info[$0]?.1 ?? 0) }
+        let genders = draftGenders == 2 ? [0, 1] : [draftGenders]
+        // Same record IDs as the client's, so the server copy replaces the client's entry
+        let patchName = app.clientPatch.project.patchName
+        var clientIDs: [Int: UInt32] = [:], maxID: UInt32 = 0
+        if let d = chain.read("DBFilesClient\\CharStartOutfit.dbc", excluding: patchName), let f = try? DBCFile(data: d) {
+            for r in 0..<f.recordCount {
+                maxID = max(maxID, f.uint(r, 0))
+                let p = f.uint(r, 1)
+                if Int(p & 0xFF) == combo.race, Int((p >> 8) & 0xFF) == combo.cls { clientIDs[Int((p >> 16) & 0xFF)] = f.uint(r, 0) }
+            }
+        }
+        let dbMax = UInt32((try? await db.query("SELECT COALESCE(MAX(`ID`), 0) FROM `charstartoutfit_dbc`"))?.rows.first?[0].int ?? 0)
+        var next = max(maxID, dbMax)
+        var sql: [String] = []
+        for g in genders {
+            let id: UInt32 = clientIDs[g] ?? { next += 1; return next }()
+            var row: [String: SQLValue] = ["ID": .integer(Int64(id)), "RaceID": .integer(Int64(combo.race)), "ClassID": .integer(Int64(combo.cls)),
+                                           "SexID": .integer(Int64(g)), "OutfitID": .integer(0)]
+            for i in 0..<24 {
+                let it = i < items.count ? items[i] : nil
+                row["ItemID_\(i + 1)"] = .integer(it?.item ?? -1)
+                row["DisplayItemID_\(i + 1)"] = .integer(it?.display ?? -1)
+                row["InventoryType_\(i + 1)"] = .integer(it?.invType ?? -1)
+            }
+            sql.append("DELETE FROM `charstartoutfit_dbc` WHERE `RaceID` = \(combo.race) AND `ClassID` = \(combo.cls) AND `SexID` = \(g);")
+            if let ins = SQLBuilder.insert("charstartoutfit_dbc", schema: schema, rows: [row]) { sql.append(ins) }
+        }
+        do {
+            try await db.transaction(sql)
+            app.journal.add(ChangeEntry(title: "Start outfit of \(comboTitle(combo))", sql: sql.joined(separator: "\n"), database: db.worldName))
+            var list = app.clientPatch.project.outfits ?? []
+            list.removeAll { $0.race == combo.race && $0.cls == combo.cls && genders.contains($0.gender) }
+            for g in genders { list.append(OutfitOverride(race: combo.race, cls: combo.cls, gender: g, items: items)) }
+            app.clientPatch.project.outfits = list
+            app.clientPatch.save()
+            for g in genders { outfit[g] = draft }
+            editing = false
+            app.show(.success, "Outfit saved — restart the server, and rebuild the client patch for the character screen")
+        } catch { app.show(.error, error.localizedDescription) }
     }
 
     private func load() async {

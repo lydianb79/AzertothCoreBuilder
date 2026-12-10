@@ -85,6 +85,9 @@ struct ChangeEntry: Codable, Identifiable, Hashable, Sendable {
     var entityID: Int64?
     var sql: String
     var database: String
+    /// Statements that put the data back as it was before this change (nil = can't be undone)
+    var undo: [String]? = nil
+    var undone: Bool? = nil
 }
 
 @MainActor
@@ -104,7 +107,15 @@ final class ChangeJournal {
     }
 
     func add(_ entry: ChangeEntry) {
-        entries.insert(entry, at: 0)
+        var e = entry
+        if e.undo == nil { e.undo = UndoStore.take(e.sql) }
+        entries.insert(e, at: 0)
+        persist()
+    }
+
+    func markUndone(_ id: UUID) {
+        guard let i = entries.firstIndex(where: { $0.id == id }) else { return }
+        entries[i].undone = true
         persist()
     }
 

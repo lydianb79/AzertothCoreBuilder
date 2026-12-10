@@ -10,7 +10,10 @@ struct MainView: View {
                 Section {
                     row(.overview)
                 }
-                Section { ForEach(EntityKind.allCases) { row(.entity($0)) } } header: { sectionHeader("Content") }
+                Section {
+                    ForEach(EntityKind.allCases) { row(.entity($0)) }
+                    row(.itemSets)
+                } header: { sectionHeader("Content") }
                 Section {
                     row(.spells)
                     row(.talents)
@@ -104,6 +107,7 @@ struct MainView: View {
         case .conditions: ConditionsView()
         case .clientPatch: ClientPatchView()
         case .races: RacesClassesView()
+        case .itemSets: ItemSetsView()
         }
     }
 }

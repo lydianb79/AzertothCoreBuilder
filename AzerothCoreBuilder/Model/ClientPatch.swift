@@ -27,8 +27,16 @@ struct ClientPatchProject: Codable {
     var looks: [CustomLook] = []
     /// Race / class combinations the character screen should offer (optional: older projects lack it)
     var combos: [RaceClass.Combo]? = nil
+    /// Changed start outfits (race, class, gender → items)
+    var outfits: [OutfitOverride]? = nil
+    /// New or changed item sets (ItemSet.dbc)
+    var itemSets: [CustomItemSet]? = nil
+    /// Custom spells (Spell.dbc)
+    var spells: [CustomSpell]? = nil
 
-    var isEmpty: Bool { icons.isEmpty && looks.isEmpty && (combos ?? []).isEmpty }
+    var isEmpty: Bool {
+        icons.isEmpty && looks.isEmpty && (combos ?? []).isEmpty && (outfits ?? []).isEmpty && (itemSets ?? []).isEmpty && (spells ?? []).isEmpty
+    }
 }
 
 /// The client patch: custom icons and item looks, built into an MPQ that players put in their Data folder.
@@ -190,6 +198,11 @@ final class ClientPatch {
         let table = w.data()
         if !project.looks.isEmpty { files.insert((dbcPath, table), at: 0) }
         buildCombos(chain: chain, into: &files, notes: &notes)
+        if let (_, data) = itemSetTable(chain: chain) { files.append(("DBFilesClient\\ItemSet.dbc", data)) }
+        if let t = spellTables(chain: chain) {
+            files.append(("DBFilesClient\\Spell.dbc", t.spell.data()))
+            if let i = t.icons { files.append(("DBFilesClient\\SpellIcon.dbc", i.data())) }
+        }
         return Built(files: files, dbc: table, notes: notes)
     }
 }
@@ -197,4 +210,68 @@ final class ClientPatch {
 extension DBCFile {
     /// Record index of an ID (field 0), linear search.
     func row(id: UInt32) -> Int? { (0..<recordCount).first { uint($0, 0) == id } }
+}
+
+
+struct OutfitItem: Codable, Hashable { var item: Int64; var display: Int64; var invType: Int64 }
+
+struct OutfitOverride: Codable, Hashable {
+    var race: Int, cls: Int, gender: Int
+    var items: [OutfitItem]
+
+    /// Writes the items into a CharStartOutfit record (unused slots -1).
+    func apply(to rec: inout Data) {
+        for i in 0..<24 {
+            let it = i < items.count ? items[i] : nil
+            DBCWriter.set(&rec, 2 + i, UInt32(bitPattern: Int32(it?.item ?? -1)))
+            DBCWriter.set(&rec, 26 + i, UInt32(bitPattern: Int32(it?.display ?? -1)))
+            DBCWriter.set(&rec, 50 + i, UInt32(bitPattern: Int32(it?.invType ?? -1)))
+        }
+    }
+
+    func matches(_ rec: Data) -> Bool {
+        let p = DBCWriter.u32(rec, 1)
+        return Int(p & 0xFF) == race && Int((p >> 8) & 0xFF) == cls && Int((p >> 16) & 0xFF) == gender
+    }
+}
+
+
+/// An item set: name, up to 17 pieces and up to 8 bonuses (spell at a number of pieces).
+struct CustomItemSet: Codable, Hashable, Identifiable {
+    var id: Int
+    var name: String
+    var items: [Int]
+    var bonuses: [Bonus]
+    var requiredSkill = 0, requiredSkillRank = 0
+    struct Bonus: Codable, Hashable { var spell: Int; var pieces: Int }
+
+    /// ItemSet.dbc record (fields: 0 ID, 1–16 name, 17 name flags, 18–34 items, 35–42 spells, 43–50 pieces, 51–52 skill).
+    func record(in w: inout DBCWriter) -> Data {
+        var rec = w.record(id: UInt32(id)) ?? {
+            var r = Data(count: w.recordSize)
+            if let any = w.allRecords.first { DBCWriter.set(&r, 17, DBCWriter.u32(any, 17)) }
+            return r
+        }()
+        DBCWriter.set(&rec, 0, UInt32(id))
+        let name = w.string(self.name)
+        for i in 1...16 { DBCWriter.set(&rec, i, name) }
+        for i in 0..<17 { DBCWriter.set(&rec, 18 + i, i < items.count ? UInt32(items[i]) : 0) }
+        for i in 0..<8 {
+            DBCWriter.set(&rec, 35 + i, i < bonuses.count ? UInt32(bonuses[i].spell) : 0)
+            DBCWriter.set(&rec, 43 + i, i < bonuses.count ? UInt32(bonuses[i].pieces) : 0)
+        }
+        DBCWriter.set(&rec, 51, UInt32(requiredSkill)); DBCWriter.set(&rec, 52, UInt32(requiredSkillRank))
+        return rec
+    }
+}
+
+extension ClientPatch {
+    /// ItemSet.dbc with the project's sets, and the writer (for server rows). nil when there are none.
+    func itemSetTable(chain: MPQChain) -> (DBCWriter, Data)? {
+        let sets = project.itemSets ?? []
+        guard !sets.isEmpty, let d = chain.read("DBFilesClient\\ItemSet.dbc", excluding: project.patchName), let f = try? DBCFile(data: d) else { return nil }
+        var w = DBCWriter(f)
+        for s in sets { let r = s.record(in: &w); w.put(r) }
+        return (w, w.data())
+    }
 }

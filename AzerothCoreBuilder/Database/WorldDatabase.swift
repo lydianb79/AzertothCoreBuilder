@@ -86,9 +86,11 @@ actor WorldDatabase {
     func query(_ sql: String) async throws -> SQLResult { try await connection.query(sql) }
     func execute(_ sql: String) async throws -> [SQLResult] { try await connection.execute(sql) }
 
-    /// Run statements atomically.
-    func transaction(_ statements: [String]) async throws {
+    /// Run statements atomically. Unless `captureUndo` is false, the statements that put the data back are
+    /// worked out first and kept for the change log (see UndoStore).
+    func transaction(_ statements: [String], captureUndo: Bool = true) async throws {
         guard !statements.isEmpty else { return }
+        let undo = captureUndo ? await undoStatements(for: statements) : nil
         let body = statements.map { $0.hasSuffix(";") ? $0 : $0 + ";" }.joined(separator: "\n")
         do {
             _ = try await connection.execute("START TRANSACTION;\n" + body + "\nCOMMIT;")
@@ -96,6 +98,45 @@ actor WorldDatabase {
             _ = try? await connection.execute("ROLLBACK")
             throw error
         }
+        if let undo { UndoStore.put(statements, undo) }
+    }
+
+    /// Statements that reverse `statements`: rows a DELETE / UPDATE touches are put back as they were (REPLACE),
+    /// rows an INSERT adds are deleted by their key. nil when a statement can't be reversed.
+    func undoStatements(for statements: [String]) async -> [String]? {
+        var steps: [[String]] = []
+        var captured = 0
+        for st in statements {
+            let s = st.trimmingCharacters(in: .whitespacesAndNewlines)
+            if let (table, clause) = UndoParser.deleteOrUpdate(s) {
+                guard let rows = try? await connection.query("SELECT * FROM \(table) WHERE \(clause)") else { return nil }
+                captured += rows.rows.count
+                guard captured <= 20_000 else { return nil }
+                if rows.rows.isEmpty { steps.append([]); continue }
+                let cols = rows.columns.map { SQL.ident($0.name) }.joined(separator: ", ")
+                let values = rows.rows.map { "(" + $0.map(\.sqlLiteral).joined(separator: ", ") + ")" }.joined(separator: ",\n  ")
+                steps.append(["REPLACE INTO \(table) (\(cols)) VALUES\n  \(values);"])
+            } else if let ins = UndoParser.insert(s) {
+                let bare = ins.table.replacingOccurrences(of: "`", with: "").split(separator: ".").last.map(String.init) ?? ""
+                let pk = (try? await schema(bare))?.primaryKey ?? []
+                let keyCols = pk.isEmpty ? ins.columns : pk
+                var deletes: [String] = []
+                for row in ins.rows {
+                    let conds = keyCols.compactMap { k -> String? in
+                        guard let i = ins.columns.firstIndex(where: { $0.caseInsensitiveCompare(k) == .orderedSame }) else { return nil }
+                        return "\(SQL.ident(ins.columns[i])) <=> \(row[i])"
+                    }
+                    guard !conds.isEmpty else { return nil }
+                    deletes.append("DELETE FROM \(ins.table) WHERE \(conds.joined(separator: " AND ")) LIMIT 1;")
+                }
+                captured += deletes.count
+                guard captured <= 20_000 else { return nil }
+                steps.append(deletes)
+            } else {
+                return nil
+            }
+        }
+        return steps.reversed().flatMap { $0 }
     }
 
     func invalidateSchemas() { schemas.removeAll(); missingTables.removeAll() }
@@ -190,5 +231,79 @@ enum SQLBuilder {
 
     static func whereClause(_ key: [String: SQLValue]) -> String {
         key.sorted { $0.key < $1.key }.map { "\(SQL.ident($0.key)) = \($0.value.sqlLiteral)" }.joined(separator: " AND ")
+    }
+}
+
+
+/// Undo statements of the last transactions, until the change log picks them up (keyed by the statements).
+enum UndoStore {
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var map: [String: [String]] = [:]
+
+    static func put(_ statements: [String], _ undo: [String]) {
+        lock.lock(); defer { lock.unlock() }
+        map[statements.joined(separator: "\n")] = undo
+        if map.count > 50 { map.removeAll() }
+    }
+
+    static func take(_ sql: String) -> [String]? {
+        lock.lock(); defer { lock.unlock() }
+        return map.removeValue(forKey: sql)
+    }
+}
+
+/// Reads the statements the app itself writes (SQLBuilder and similar).
+enum UndoParser {
+    private static let table = #"(`[^`]+`(?:\.`[^`]+`)?)"#
+
+    /// DELETE FROM t WHERE … / UPDATE t SET … WHERE … → (table, where clause)
+    static func deleteOrUpdate(_ s: String) -> (String, String)? {
+        let body = s.hasSuffix(";") ? String(s.dropLast()) : s
+        for pattern in [#"^DELETE FROM "# + table + #" WHERE (.+)$"#, #"^UPDATE "# + table + #" SET .+ WHERE (.+)$"#] {
+            guard let re = try? NSRegularExpression(pattern: pattern, options: [.dotMatchesLineSeparators, .caseInsensitive]),
+                  let m = re.firstMatch(in: body, range: NSRange(body.startIndex..., in: body)),
+                  let t = Range(m.range(at: 1), in: body), let w = Range(m.range(at: 2), in: body) else { continue }
+            var clause = String(body[w])
+            // the app's deletes sometimes end in LIMIT n — keep the condition only
+            if let r = clause.range(of: #"\s+LIMIT\s+\d+\s*$"#, options: .regularExpression) { clause.removeSubrange(r) }
+            return (String(body[t]), clause)
+        }
+        return nil
+    }
+
+    /// INSERT INTO t (cols) VALUES (…), (…) → table, columns and the literal values of each row
+    static func insert(_ s: String) -> (table: String, columns: [String], rows: [[String]])? {
+        guard let re = try? NSRegularExpression(pattern: #"^INSERT INTO "# + table + #"\s*\(([^)]*)\)\s*VALUES\s*(.+)$"#, options: [.dotMatchesLineSeparators, .caseInsensitive]),
+              let m = re.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)),
+              let t = Range(m.range(at: 1), in: s), let c = Range(m.range(at: 2), in: s), let v = Range(m.range(at: 3), in: s) else { return nil }
+        let cols = s[c].split(separator: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines).trimmingCharacters(in: CharacterSet(charactersIn: "`")) }
+        guard let rows = tuples(String(s[v])), rows.allSatisfy({ $0.count == cols.count }) else { return nil }
+        return (String(s[t]), cols, rows)
+    }
+
+    /// (1, 'a\'b', NULL), (2, …) → [["1", "'a\'b'", "NULL"], …]; nil if it isn't a plain list of literals.
+    static func tuples(_ text: String) -> [[String]]? {
+        var out: [[String]] = []
+        var row: [String] = [], tok = ""
+        var inRow = false, inStr = false, escape = false
+        for ch in text {
+            if inStr {
+                tok.append(ch)
+                if escape { escape = false } else if ch == "\\" { escape = true } else if ch == "'" { inStr = false }
+                continue
+            }
+            switch ch {
+            case "'": guard inRow else { return nil }; inStr = true; tok.append(ch)
+            case "(": guard !inRow else { return nil }; inRow = true; row = []; tok = ""
+            case ")":
+                guard inRow else { return nil }
+                row.append(tok.trimmingCharacters(in: .whitespacesAndNewlines)); out.append(row); inRow = false; tok = ""
+            case ",": if inRow { row.append(tok.trimmingCharacters(in: .whitespacesAndNewlines)); tok = "" }
+            case ";": if inRow { return nil }
+            default:
+                if inRow { tok.append(ch) } else if !ch.isWhitespace { return nil }
+            }
+        }
+        return inRow || inStr ? nil : out
     }
 }
