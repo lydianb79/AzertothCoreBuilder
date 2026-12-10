@@ -78,13 +78,9 @@ private struct TeleportPopover: View {
         guard let db = app.db, let soap = app.soap else { return }
         busy = true
         defer { busy = false }
+        _ = (db, soap)
         do {
-            try await db.transaction([
-                "DELETE FROM `game_tele` WHERE `name` = 'ACBuilder';",
-                "INSERT INTO `game_tele` (`id`, `position_x`, `position_y`, `position_z`, `orientation`, `map`, `name`) SELECT COALESCE(MAX(`id`), 0) + 1, \(x), \(y), \(z), \(o), \(map), 'ACBuilder' FROM `game_tele`;",
-            ])
-            _ = try await soap.execute("reload game_tele")
-            let out = try await soap.execute("tele name \(character) ACBuilder")
+            let out = try await GameConsole.teleport(app: app, character: character, map: map, x: x, y: y, z: z, o: o)
             status = out.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Done." : out
             app.show(.success, "\(character) teleported")
             try? await Task.sleep(for: .seconds(1))

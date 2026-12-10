@@ -94,6 +94,7 @@ enum Wow {
         "wand.and.stars": "Spell_Holy_MagicalSentry",
         "point.3.connected.trianglepath.dotted": "Ability_Marksmanship",
         "hammer.circle.fill": "Trade_BlackSmithing",
+        "checklist": "INV_Misc_Note_06",
         "externaldrive.fill": "INV_Misc_Bag_10",
         "rectangle.and.pencil.and.ellipsis": "INV_Inscription_Scroll",
         "arrow.triangle.2.circlepath": "Spell_Holy_BorrowedTime",

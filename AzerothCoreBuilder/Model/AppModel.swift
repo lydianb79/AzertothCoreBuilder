@@ -16,6 +16,7 @@ enum SidebarItem: Hashable, Identifiable {
     case spells
     case talents
     case skills
+    case conditions
     var id: Self { self }
 
     var title: String {
@@ -34,6 +35,7 @@ enum SidebarItem: Hashable, Identifiable {
         case .spells: return "Spells"
         case .talents: return "Talents"
         case .skills: return "Skills & Professions"
+        case .conditions: return "Conditions"
         }
     }
     var icon: String {
@@ -52,6 +54,7 @@ enum SidebarItem: Hashable, Identifiable {
         case .spells: return "wand.and.stars"
         case .talents: return "point.3.connected.trianglepath.dotted"
         case .skills: return "hammer.circle.fill"
+        case .conditions: return "checklist"
         }
     }
     var tint: Color {
@@ -70,6 +73,7 @@ enum SidebarItem: Hashable, Identifiable {
         case .spells: return .purple
         case .talents: return .orange
         case .skills: return .brown
+        case .conditions: return .teal
         }
     }
 }

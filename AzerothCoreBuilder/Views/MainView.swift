@@ -24,6 +24,7 @@ struct MainView: View {
                     row(.console)
                     row(.server)
                     row(.changes)
+                    row(.conditions)
                     row(.stockDiff)
                     row(.worldCheck)
                     row(.backups)
@@ -98,6 +99,7 @@ struct MainView: View {
         case .spells: SpellsView()
         case .talents: TalentsView()
         case .skills: SkillsView()
+        case .conditions: ConditionsView()
         }
     }
 }

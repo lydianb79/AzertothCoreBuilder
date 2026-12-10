@@ -9,6 +9,9 @@ enum EditorTab: Hashable {
     case stock
     case chain
     case sources
+    case conditions
+    case translations
+    case questMap
     case related(String)
     case spawns
     case sql
@@ -86,6 +89,9 @@ struct RecordEditorView: View {
         case .properties, .sql: return true
         case .chain: return model.def.kind == .quest
         case .sources: return model.def.kind == .item && !model.isNew
+        case .conditions: return !model.isNew
+        case .translations: return !model.isNew
+        case .questMap: return model.def.kind == .quest && !model.isNew
         case .script: return model.smart != nil
         case .gossip: return model.gossip != nil
         case .trainer: return model.trainer != nil
@@ -169,6 +175,7 @@ struct RecordEditorView: View {
                 }
                 if model.def.kind == .quest {
                     tabButton(.chain, "Quest Chain", "point.3.connected.trianglepath.dotted", count: nil, dirty: false)
+                    if !model.isNew { tabButton(.questMap, "Map", "map", count: nil, dirty: false) }
                 }
                 if model.def.kind == .item && !model.isNew {
                     tabButton(.sources, "Sources", "arrow.down.right.and.arrow.up.left", count: nil, dirty: false)
@@ -183,6 +190,10 @@ struct RecordEditorView: View {
                 }
                 if model.def.spawnTable != nil {
                     tabButton(.spawns, "Spawns", "mappin.and.ellipse", count: nil, dirty: false)
+                }
+                if !model.isNew {
+                    tabButton(.conditions, "Conditions", "checklist", count: nil, dirty: false)
+                    tabButton(.translations, "Translations", "globe", count: nil, dirty: false)
                 }
                 if model.isStockRecord {
                     tabButton(.stock, "Stock Diff", "arrow.triangle.branch", count: model.stockDifferenceCount, dirty: false)
@@ -228,6 +239,12 @@ struct RecordEditorView: View {
             QuestChainView(model: model)
         case .sources:
             ItemSourcesView(itemID: model.recordID)
+        case .conditions:
+            RecordConditionsView(model: model)
+        case .translations:
+            TranslationsView(model: model)
+        case .questMap:
+            QuestMapView(model: model)
         case .related(let id):
             if let spec = model.def.related.first(where: { $0.id == id }) {
                 RelatedGridView(model: model, spec: spec)
@@ -266,6 +283,8 @@ struct RecordEditorView: View {
             .keyboardShortcut("s", modifiers: .command)
             .disabled(!model.isDirty || model.isSaving)
             .help("Save to database (⌘S). Option-click to preview SQL first.")
+
+            TestInGameButton(model: model)
 
             Menu {
                 Button("Preview SQL…") { showSQLPreview = true }.disabled(!model.isDirty)

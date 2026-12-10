@@ -242,6 +242,8 @@ final class HealthChecker {
                                   issues: noModel.map { HealthIssue(title: $0[1].string, detail: "Creature \($0[0].string)", open: (.creature, $0[0].int ?? 0)) }))
         }
 
+        await checkLinks(db: db, rows: rows, add: add)
+
         // Under the ground / floating (client terrain)
         await checkHeights(db: db, ce: ce, cScope: cSpawnScope, gScope: gSpawnScope)
     }
@@ -309,5 +311,132 @@ final class HealthChecker {
             app.show(.error, error.localizedDescription)
             return false
         }
+    }
+}
+
+// MARK: - Links between tables (loot, quest chains, spells, conditions)
+
+extension HealthChecker {
+
+    func checkLinks(db: WorldDatabase, rows: (String) async -> [[SQLValue]], add: (HealthCheckResult) -> Void) async {
+        // Shared loot tables that are empty or missing
+        status = "Checking shared loot…"
+        let lootTables = ["creature_loot_template", "gameobject_loot_template", "item_loot_template", "pickpocketing_loot_template",
+                          "skinning_loot_template", "reference_loot_template", "disenchant_loot_template", "fishing_loot_template"]
+        var emptyRefs: [HealthIssue] = [], overfull: [HealthIssue] = []
+        for t in lootTables {
+            guard (try? await db.schema(t)) != nil else { continue }
+            for r in await rows("SELECT l.`Entry`, l.`Reference` FROM `\(t)` l WHERE l.`Reference` <> 0 AND NOT EXISTS (SELECT 1 FROM `reference_loot_template` r WHERE r.`Entry` = ABS(l.`Reference`))") {
+                emptyRefs.append(HealthIssue(title: "\(t) \(r[0].string) → shared loot \(r[1].string)", detail: "The shared table has no rows",
+                                             fix: ["DELETE FROM `\(t)` WHERE `Entry` = \(r[0].string) AND `Reference` = \(r[1].string);"]))
+            }
+            for r in await rows("SELECT `Entry`, `GroupId`, SUM(`Chance`) FROM `\(t)` WHERE `GroupId` > 0 AND `Chance` > 0 GROUP BY `Entry`, `GroupId` HAVING SUM(`Chance`) > 100.01") {
+                overfull.append(HealthIssue(title: "\(t) \(r[0].string), group \(r[1].string)", detail: String(format: "Chances add up to %.1f %%", r[2].double ?? 0),
+                                            open: t == "creature_loot_template" ? nil : (t == "item_loot_template" ? (.item, r[0].int ?? 0) : nil)))
+            }
+        }
+        add(HealthCheckResult(id: "emptyRef", title: "Loot pointing to empty shared loot tables", icon: "square.stack.3d.down.right",
+                              explanation: "These loot rows use a shared loot table (reference_loot_template) that has no rows, so they never give anything. Fix deletes the rows.",
+                              fixLabel: "Delete Rows", issues: emptyRefs))
+        add(HealthCheckResult(id: "overfull", title: "Loot groups over 100 %", icon: "percent",
+                              explanation: "A loot group gives at most one item. When its chances add up to more than 100 %, the items listed last can never drop. Lower the chances (the loot simulator shows the real rates).",
+                              fixLabel: nil, issues: overfull))
+
+        // Quest chains
+        status = "Checking quest chains…"
+        let qScope = Prefs.customCondition(.quest, column: "q.`ID`")
+        let scope = customOnly ? qScope : "1=1"
+        var chains: [HealthIssue] = []
+        if (try? await db.schema("quest_template_addon")) != nil {
+            for col in ["PrevQuestID", "NextQuestID"] {
+                for r in await rows("""
+                    SELECT q.`ID`, q.`LogTitle`, a.`\(col)` FROM `quest_template_addon` a JOIN `quest_template` q ON q.`ID` = a.`ID`
+                    WHERE a.`\(col)` <> 0 AND \(scope) AND NOT EXISTS (SELECT 1 FROM `quest_template` p WHERE p.`ID` = ABS(a.`\(col)`))
+                    """) {
+                    chains.append(HealthIssue(title: r[1].string.isEmpty ? "Quest \(r[0].string)" : r[1].string, detail: "\(col) → quest \(r[2].string) doesn't exist",
+                                              open: (.quest, r[0].int ?? 0),
+                                              fix: ["UPDATE `quest_template_addon` SET `\(col)` = 0 WHERE `ID` = \(r[0].string);"]))
+                }
+            }
+        }
+        for r in await rows("SELECT q.`ID`, q.`LogTitle`, q.`RewardNextQuest` FROM `quest_template` q WHERE q.`RewardNextQuest` <> 0 AND \(scope) AND NOT EXISTS (SELECT 1 FROM `quest_template` p WHERE p.`ID` = q.`RewardNextQuest`)") {
+            chains.append(HealthIssue(title: r[1].string.isEmpty ? "Quest \(r[0].string)" : r[1].string, detail: "Follow-up quest \(r[2].string) doesn't exist",
+                                      open: (.quest, r[0].int ?? 0), fix: ["UPDATE `quest_template` SET `RewardNextQuest` = 0 WHERE `ID` = \(r[0].string);"]))
+        }
+        add(HealthCheckResult(id: "chains", title: "Broken quest chains", icon: "link.badge.plus",
+                              explanation: "Previous, next or follow-up quests that don't exist. The chain stops there (or the quest is never offered). Fix clears the link.",
+                              fixLabel: "Clear Link", issues: chains))
+
+        // Quest givers / enders that don't exist
+        var givers: [HealthIssue] = []
+        for (t, what) in [("creature_queststarter", "starts"), ("creature_questender", "ends")] {
+            for r in await rows("SELECT s.`id`, s.`quest` FROM `\(t)` s LEFT JOIN `creature_template` c ON c.`entry` = s.`id` WHERE c.`entry` IS NULL") {
+                givers.append(HealthIssue(title: "Creature \(r[0].string) \(what) quest \(r[1].string)", detail: "\(t): the creature doesn't exist",
+                                          open: (.quest, r[1].int ?? 0), fix: ["DELETE FROM `\(t)` WHERE `id` = \(r[0].string) AND `quest` = \(r[1].string);"]))
+            }
+            for r in await rows("SELECT s.`id`, s.`quest` FROM `\(t)` s LEFT JOIN `quest_template` q ON q.`ID` = s.`quest` WHERE q.`ID` IS NULL") {
+                givers.append(HealthIssue(title: "Creature \(r[0].string) \(what) quest \(r[1].string)", detail: "\(t): the quest doesn't exist",
+                                          open: (.creature, r[0].int ?? 0), fix: ["DELETE FROM `\(t)` WHERE `id` = \(r[0].string) AND `quest` = \(r[1].string);"]))
+            }
+        }
+        add(HealthCheckResult(id: "givers", title: "Quest givers that don't exist", icon: "person.crop.circle.badge.xmark",
+                              explanation: "Quest giver / ender rows whose creature or quest is missing. Fix deletes the rows.", fixLabel: "Delete Rows", issues: givers))
+
+        // Spells that aren't in the client
+        await app.ensureSpellBook()
+        if let book = app.spellBook {
+            status = "Checking spells…"
+            func known(_ v: SQLValue) -> Bool { book.spell(Int(abs(v.int ?? 0))) != nil || (v.int ?? 0) == 0 }
+            var spells: [HealthIssue] = []
+            for r in await rows("SELECT `TrainerId`, `SpellId` FROM `trainer_spell`") where !known(r[1]) {
+                spells.append(HealthIssue(title: "Trainer \(r[0].string) teaches spell \(r[1].string)", detail: "trainer_spell",
+                                          fix: ["DELETE FROM `trainer_spell` WHERE `TrainerId` = \(r[0].string) AND `SpellId` = \(r[1].string);"]))
+            }
+            for r in await rows("SELECT `ID`, `SpellID` FROM `npc_trainer` WHERE `SpellID` > 0") where !known(r[1]) {
+                spells.append(HealthIssue(title: "Trainer \(r[0].string) teaches spell \(r[1].string)", detail: "npc_trainer", open: (.creature, r[0].int ?? 0),
+                                          fix: ["DELETE FROM `npc_trainer` WHERE `ID` = \(r[0].string) AND `SpellID` = \(r[1].string);"]))
+            }
+            let cScope = customOnly ? Prefs.customCondition(.creature, column: "`CreatureID`") : "1=1"
+            for r in await rows("SELECT `CreatureID`, `Index`, `Spell` FROM `creature_template_spell` WHERE `Spell` > 0 AND \(cScope)") where !known(r[2]) {
+                spells.append(HealthIssue(title: "Creature \(r[0].string) has spell \(r[2].string)", detail: "creature_template_spell", open: (.creature, r[0].int ?? 0),
+                                          fix: ["DELETE FROM `creature_template_spell` WHERE `CreatureID` = \(r[0].string) AND `Index` = \(r[1].string);"]))
+            }
+            let sScope = customOnly ? "(`source_type` <> 0 OR `entryorguid` < 0 OR \(Prefs.customCondition(.creature, column: "`entryorguid`")))" : "1=1"
+            for r in await rows("SELECT `source_type`, `entryorguid`, `id`, `action_param1` FROM `smart_scripts` WHERE `action_type` IN (11, 85, 86) AND \(sScope)") where !known(r[3]) {
+                let entry = r[1].int ?? 0
+                spells.append(HealthIssue(title: "SmartAI \(entry) line \(r[2].string) casts spell \(r[3].string)", detail: "smart_scripts",
+                                          open: r[0].int == 0 && entry > 0 ? (.creature, entry) : (r[0].int == 1 && entry > 0 ? (.gameObject, entry) : nil)))
+            }
+            let iScope = customOnly ? Prefs.customCondition(.item, column: "`entry`") : "1=1"
+            for r in await rows("SELECT `entry`, `name`, `spellid_1`, `spellid_2`, `spellid_3`, `spellid_4`, `spellid_5` FROM `item_template` WHERE (`spellid_1` > 0 OR `spellid_2` > 0) AND \(iScope)") {
+                for k in 2...6 where !known(r[k]) {
+                    spells.append(HealthIssue(title: "\(r[1].string) uses spell \(r[k].string)", detail: "item_template spellid_\(k - 1)", open: (.item, r[0].int ?? 0)))
+                }
+            }
+            add(HealthCheckResult(id: "spells", title: "Spells that aren't in the client", icon: "wand.and.stars.inverse",
+                                  explanation: "Trainers, creatures, SmartAI lines and items using spell IDs your client doesn't know. They fail or do nothing (unless the spell is added with spell_dbc). Fix deletes trainer and creature spell rows; SmartAI and items need a manual look.",
+                                  fixLabel: "Delete Rows", issues: spells))
+        }
+
+        // Conditions about things that don't exist
+        status = "Checking conditions…"
+        var conds: [HealthIssue] = []
+        for r in await rows("""
+            SELECT c.`SourceTypeOrReferenceId`, c.`SourceGroup`, c.`SourceEntry`, c.`ConditionTypeOrReference`, c.`ConditionValue1` FROM `conditions` c
+            WHERE c.`ConditionTypeOrReference` IN (8, 9, 14, 28, 43, 47, 48) AND NOT EXISTS (SELECT 1 FROM `quest_template` q WHERE q.`ID` = c.`ConditionValue1`)
+            """) {
+            conds.append(HealthIssue(title: "\(ConditionMeta.source(r[0].int ?? 0)?.name ?? "Source \(r[0].string)") \(r[1].string)/\(r[2].string)",
+                                     detail: "\(ConditionMeta.type(r[3].int ?? 0)?.name ?? "Condition") → quest \(r[4].string) doesn't exist"))
+        }
+        for r in await rows("""
+            SELECT c.`SourceTypeOrReferenceId`, c.`SourceGroup`, c.`SourceEntry`, c.`ConditionTypeOrReference`, c.`ConditionValue1` FROM `conditions` c
+            WHERE c.`ConditionTypeOrReference` IN (2, 3) AND NOT EXISTS (SELECT 1 FROM `item_template` i WHERE i.`entry` = c.`ConditionValue1`)
+            """) {
+            conds.append(HealthIssue(title: "\(ConditionMeta.source(r[0].int ?? 0)?.name ?? "Source \(r[0].string)") \(r[1].string)/\(r[2].string)",
+                                     detail: "\(ConditionMeta.type(r[3].int ?? 0)?.name ?? "Condition") → item \(r[4].string) doesn't exist"))
+        }
+        add(HealthCheckResult(id: "conds", title: "Conditions about quests or items that don't exist", icon: "checklist",
+                              explanation: "These conditions can never be true (or are always true when negated). Open Conditions in the sidebar to fix them.",
+                              fixLabel: nil, issues: conds))
     }
 }
