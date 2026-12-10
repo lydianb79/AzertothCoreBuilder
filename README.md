@@ -1,6 +1,6 @@
 # AzerothCore Builder
 
-A native macOS app for building content for **AzerothCore** (World of Warcraft 3.3.5a private servers): create, edit and place creatures, items, quests and game objects — with 3D previews, a 3D world view for placing spawns, SmartAI, dialogs, conditions, spells, talents, professions, races & classes, events, dungeons, achievements, mounts and pets, a live server dashboard, and a builder for the client patch your players need for custom icons, looks, spells, mounts and achievements. Keep it all in a git project and deploy it from your test server to your live one. No more hand-written SQL.
+A native macOS app for building content for **AzerothCore** (World of Warcraft 3.3.5a private servers): create, edit and place creatures, items, quests and game objects — with 3D previews, a 3D world view for placing spawns, SmartAI, dialogs, conditions, spells, talents, professions, races & classes, events, dungeons, achievements, mounts and pets, flight paths, factions, sounds, a questline planner, a live server dashboard and server log reader, and a builder for the client patch your players need for custom icons, looks, spells, mounts and achievements. Keep it all in a git project and deploy it from your test server to your live one. No more hand-written SQL.
 
 ![Dashboard](docs/screenshots/dashboard.png)
 
@@ -30,6 +30,12 @@ A native macOS app for building content for **AzerothCore** (World of Warcraft 3
 | **Dungeons & raids** — entrances, bosses, heroic versions and entry requirements on one page | **Achievements & titles** — criteria, rewards, and your own achievements and titles |
 | ![Characters](docs/screenshots/characters.png) | ![Live server](docs/screenshots/live-server.png) |
 | **Character inspector** — gear, bags, quests and mail; revive, mail items or gold, rename, kick | **Server dashboard** — who is online, announcements, mail to everyone, save and restart |
+| ![Questline planner](docs/screenshots/questline-planner.png) | ![Flight paths](docs/screenshots/flight-paths.png) |
+| **Questline planner** — put the NPCs on the map, add the quests in order, and create NPCs, spawns, quests, quest items and the chain in one step | **Flight paths** — new flight points, routes flown above the terrain, and flight masters |
+| ![Factions](docs/screenshots/factions.png) | ![Sounds](docs/screenshots/sounds.png) |
+| **Factions & reputation** — who gives reputation (kills, quests), rates, spillover and new factions | **Sounds** — every game sound, playable, with a picker in NPC texts and scripts |
+| ![Server log](docs/screenshots/server-log.png) | |
+| **Server log** — the worldserver's complaints about your data, grouped and linked to the records | |
 
 ## Download & install
 
@@ -91,16 +97,23 @@ Point the app at your 3.3.5a client folder. It reads the game files directly (re
 - **Mounts & pets wizard**: start from any mount or companion, give it a name, speed, quality and price, optionally recolour its skin — the app makes the creature, the spell, the item that teaches it and the spellbook entry (Mounts / Companions tab).
 - **Achievements & titles**: browse the game's achievements with their criteria, give rewards (titles, items by mail), and create your own achievements (kill, quest, explore, loot, reputation …) and titles.
 
+### Questlines, flight paths, factions & sounds
+- **Questline planner**: sketch a storyline on the zone map — quest givers, where to kill, collect or go, who to talk to — and create everything in one undoable step: new NPCs and their spawns, the quests linked in order, new quest items with drop chances, and explore spots (area triggers in the client patch). Running it again creates nothing twice.
+- **Flight paths**: flight points and routes on the continent map; add a point (Alliance, Horde or both), connect it to another point and the route is flown above the terrain with a price by distance; drag waypoints around mountains; create a flight master next to it. Saved to the server and the client patch.
+- **Factions & reputation**: factions grouped like the in-game reputation window; which creatures give reputation on kill and which quests reward it (add or remove them), reputation rates and spillover; new factions with name, description, starting rank and how their creatures treat players.
+- **Sounds**: search and play all of the client's sounds, see which NPC texts and scripts use one; sound fields in creature texts and SmartAI "Play Sound" get a play button and a picker.
+
 ### Events, dungeons & the live server
 - **Events & holidays**: every `game_event` on a 90-day calendar; schedules, start/stop now, the creatures and objects that appear (or vanish) during an event, and seasonal quests.
 - **Dungeons & raids**: entrances, bosses in order with their kill credit, elites and their heroic versions (one click creates a heroic copy), instance settings and entry requirements (level, item level, quests, items, achievements).
 - **Area triggers**: shown on the zone map by kind (teleport, inn, quest, script), dragged to move, created new; sent to the server and the client patch.
 - **Global text search** across creature, item, quest, gossip and broadcast texts (and more), with replace.
 - **Server dashboard** (SOAP): online players, announcements and notifications, mail to all, save and restart.
+- **Server log**: reads the worldserver's log (or pasted text) and lists what it complains about — spawns of creatures that don't exist, quests that can't be done, unknown spells — grouped and linked to the records, with one-click removal of broken spawns.
 - **Character inspector**: equipment, bags, quest log, mail and home location of any character, with revive, teleport home, mail an item or gold, rename at login, reset talents and kick.
 
 ### The client patch
-New icons, item looks, spells, item sets, start outfits, race/class combinations, area triggers, creature looks, mounts, achievements and titles need files in the players' game client. The **Client Patch** page builds them into one `patch-X.MPQ`:
+New icons, item looks, spells, item sets, start outfits, race/class combinations, area triggers, creature looks, mounts, achievements, titles, flight paths and factions need files in the players' game client. The **Client Patch** page builds them into one `patch-X.MPQ`:
 - import your own images as icons; create item looks by recolouring or replacing the textures of an existing look, with a 3D preview rendered from the patch itself;
 - **Install in My Client** to try it, **Build Patch…** to share it (players copy it into `World of Warcraft/Data`);
 - existing custom patches are respected (their looks are kept; new IDs start above theirs);
