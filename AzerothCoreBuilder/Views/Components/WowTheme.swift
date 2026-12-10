@@ -19,28 +19,62 @@ final class WowAssets {
     var icons: IconCache?
     private var loaded = false
 
+    /// Copies of the client's fonts and art from the last run, so the first frame already has them.
+    nonisolated static let cacheFolder: URL = {
+        let f = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("AzerothCore Builder/UI", isDirectory: true)
+        try? FileManager.default.createDirectory(at: f, withIntermediateDirectories: true)
+        return f
+    }()
+    nonisolated static let files: [(key: String, path: String)] = [
+        ("body.ttf", "Fonts\\FRIZQT__.TTF"), ("display.ttf", "Fonts\\MORPHEUS.TTF"),
+        ("panel.png", "Interface\\DialogFrame\\UI-DialogBox-Background-Dark.blp"),
+        ("parchment.png", "Interface\\AchievementFrame\\UI-Achievement-Parchment-Horizontal.blp"),
+        ("logo.png", "Interface\\Glues\\Common\\Glues-WoW-WotLKLogo.blp"),
+        ("banner.png", "Interface\\Glues\\LoadingScreens\\LoadScreenNorthrendWide.blp"),
+    ]
+
+    init() {
+        let dir = Self.cacheFolder
+        func data(_ k: String) -> Data? { try? Data(contentsOf: dir.appendingPathComponent(k)) }
+        func image(_ k: String) -> NSImage? { data(k).flatMap { NSImage(data: $0) } }
+        bodyFont = data("body.ttf").flatMap(Self.register)
+        displayFont = data("display.ttf").flatMap(Self.register)
+        panelTexture = image("panel.png"); parchment = image("parchment.png"); logo = image("logo.png"); banner = image("banner.png")
+    }
+
+    nonisolated static func register(_ d: Data) -> String? {
+        guard let p = CGDataProvider(data: d as CFData), let f = CGFont(p) else { return nil }
+        var err: Unmanaged<CFError>?
+        CTFontManagerRegisterGraphicsFont(f, &err)   // fails harmlessly if already registered
+        return f.postScriptName as String?
+    }
+
+    /// Reads the fonts and art from the client (fast) and refreshes the cached copies.
     func load(_ chain: MPQChain) {
         guard !loaded else { return }
         loaded = true
-        Task.detached(priority: .utility) {
-            func font(_ path: String) -> String? {
-                guard let d = chain.read(path), let p = CGDataProvider(data: d as CFData), let f = CGFont(p) else { return nil }
-                var err: Unmanaged<CFError>?
-                CTFontManagerRegisterGraphicsFont(f, &err)   // fails harmlessly if already registered
-                return f.postScriptName as String?
+        Task.detached(priority: .userInitiated) {
+            let dir = Self.cacheFolder
+            var out: [String: Data] = [:]
+            for (key, path) in Self.files {
+                guard let d = chain.read(path) else { continue }
+                if key.hasSuffix(".ttf") { out[key] = d; continue }
+                guard let cg = BLPImage.decode(d) else { continue }
+                let rep = NSBitmapImageRep(cgImage: cg)
+                if let png = rep.representation(using: .png, properties: [:]) { out[key] = png }
             }
-            func image(_ path: String) -> NSImage? {
-                guard let d = chain.read(path), let cg = BLPImage.decode(d) else { return nil }
-                return NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height))
+            for (k, d) in out where (try? Data(contentsOf: dir.appendingPathComponent(k))) != d {
+                try? d.write(to: dir.appendingPathComponent(k), options: .atomic)
             }
-            let body = font("Fonts\\FRIZQT__.TTF"), display = font("Fonts\\MORPHEUS.TTF")
-            let panel = image("Interface\\DialogFrame\\UI-DialogBox-Background-Dark.blp")
-            let parch = image("Interface\\AchievementFrame\\UI-Achievement-Parchment-Horizontal.blp")
-            let logo = image("Interface\\Glues\\Common\\Glues-WoW-WotLKLogo.blp")
-            let banner = image("Interface\\Glues\\LoadingScreens\\LoadScreenNorthrendWide.blp")
+            let fonts = (out["body.ttf"].flatMap(Self.register), out["display.ttf"].flatMap(Self.register))
             await MainActor.run {
-                self.bodyFont = body; self.displayFont = display
-                self.panelTexture = panel; self.parchment = parch; self.logo = logo; self.banner = banner
+                func img(_ k: String) -> NSImage? { out[k].flatMap { NSImage(data: $0) } }
+                if self.bodyFont == nil { self.bodyFont = fonts.0 }
+                if self.displayFont == nil { self.displayFont = fonts.1 }
+                if self.panelTexture == nil { self.panelTexture = img("panel.png") }
+                if self.parchment == nil { self.parchment = img("parchment.png") }
+                if self.logo == nil { self.logo = img("logo.png") }
+                if self.banner == nil { self.banner = img("banner.png") }
             }
         }
     }

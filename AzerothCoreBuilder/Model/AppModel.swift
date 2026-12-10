@@ -496,6 +496,8 @@ final class AppModel {
             _ = url.startAccessingSecurityScopedResource()
             do {
                 let chain = try MPQChain.open(url)
+                // Fonts and art first: the connect window shows them
+                await MainActor.run { WowAssets.shared.load(chain) }
                 let mm = MinimapStore(chain: chain)
                 let dbc = DBCStore.load(chain: chain)
                 await MainActor.run {
@@ -508,7 +510,6 @@ final class AppModel {
                     self.tiles.reset(mm)
                     self.icons.reset(chain)
                     WowAssets.shared.icons = self.icons
-                    WowAssets.shared.load(chain)
                 }
             } catch {
                 await MainActor.run { self.show(.error, "Client: \(error.localizedDescription)") }
