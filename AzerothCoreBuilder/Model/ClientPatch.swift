@@ -33,9 +33,12 @@ struct ClientPatchProject: Codable {
     var itemSets: [CustomItemSet]? = nil
     /// Custom spells (Spell.dbc)
     var spells: [CustomSpell]? = nil
+    /// Moved or new area triggers (AreaTrigger.dbc)
+    var areaTriggers: [AreaTriggerDef]? = nil
 
     var isEmpty: Bool {
         icons.isEmpty && looks.isEmpty && (combos ?? []).isEmpty && (outfits ?? []).isEmpty && (itemSets ?? []).isEmpty && (spells ?? []).isEmpty
+            && (areaTriggers ?? []).isEmpty
     }
 }
 
@@ -199,6 +202,7 @@ final class ClientPatch {
         if !project.looks.isEmpty { files.insert((dbcPath, table), at: 0) }
         buildCombos(chain: chain, into: &files, notes: &notes)
         if let (_, data) = itemSetTable(chain: chain) { files.append(("DBFilesClient\\ItemSet.dbc", data)) }
+        if let at = areaTriggerTable(chain: chain) { files.append(("DBFilesClient\\AreaTrigger.dbc", at)) }
         if let t = spellTables(chain: chain) {
             files.append(("DBFilesClient\\Spell.dbc", t.spell.data()))
             if let i = t.icons { files.append(("DBFilesClient\\SpellIcon.dbc", i.data())) }
