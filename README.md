@@ -1,6 +1,6 @@
 # AzerothCore Builder
 
-A native macOS app for building content for **AzerothCore** (World of Warcraft 3.3.5a private servers): create, edit and place creatures, items, quests and game objects — with 3D previews, a 3D world view for placing spawns, SmartAI, dialogs, conditions, spells, talents, professions, races & classes, and a builder for the client patch your players need for custom icons, looks and spells. No more hand-written SQL.
+A native macOS app for building content for **AzerothCore** (World of Warcraft 3.3.5a private servers): create, edit and place creatures, items, quests and game objects — with 3D previews, a 3D world view for placing spawns, SmartAI, dialogs, conditions, spells, talents, professions, races & classes, events, dungeons, achievements, mounts and pets, a live server dashboard, and a builder for the client patch your players need for custom icons, looks, spells, mounts and achievements. Keep it all in a git project and deploy it from your test server to your live one. No more hand-written SQL.
 
 ![Dashboard](docs/screenshots/dashboard.png)
 
@@ -24,6 +24,12 @@ A native macOS app for building content for **AzerothCore** (World of Warcraft 3
 | **Conditions** in plain sentences ("The player has turned in …"), with OR alternatives and pickers | **Loot simulator** — real drop rates (shared loot included), setup warnings and target rates |
 | ![Quest map](docs/screenshots/quest-map.png) | ![Abilities](docs/screenshots/abilities.png) |
 | **Quest map** — givers, turn-ins, objectives, drop sources and quest areas | **Creature abilities** — what an NPC casts and when, with a combat timeline |
+| ![Events](docs/screenshots/events.png) | ![Area triggers](docs/screenshots/area-triggers.png) |
+| **Events & holidays** — a 90-day calendar, schedules, and the spawns and quests that come with each event | **Area triggers on the map** — portals, inns, quest spots and scripts; drag to move, or add new ones |
+| ![Dungeons & raids](docs/screenshots/instances.png) | ![Achievements](docs/screenshots/achievements.png) |
+| **Dungeons & raids** — entrances, bosses, heroic versions and entry requirements on one page | **Achievements & titles** — criteria, rewards, and your own achievements and titles |
+| ![Characters](docs/screenshots/characters.png) | ![Live server](docs/screenshots/live-server.png) |
+| **Character inspector** — gear, bags, quests and mail; revive, mail items or gold, rename, kick | **Server dashboard** — who is online, announcements, mail to everyone, save and restart |
 
 ## Download & install
 
@@ -82,12 +88,23 @@ Point the app at your 3.3.5a client folder. It reads the game files directly (re
 - **Talents** of every class and pet family; **skills & professions** with recipes, trainers (edit what a trainer teaches) and recipe items.
 - **Races & classes**: which combinations the server and client allow, start location on the map, start outfit, action bars, starting skills and spells, base stats and XP tables — and **new race/class combinations** (like Orc Paladin) set up on the server and in the client patch.
 - **Item sets**: pieces and set bonuses, new sets included.
+- **Mounts & pets wizard**: start from any mount or companion, give it a name, speed, quality and price, optionally recolour its skin — the app makes the creature, the spell, the item that teaches it and the spellbook entry (Mounts / Companions tab).
+- **Achievements & titles**: browse the game's achievements with their criteria, give rewards (titles, items by mail), and create your own achievements (kill, quest, explore, loot, reputation …) and titles.
+
+### Events, dungeons & the live server
+- **Events & holidays**: every `game_event` on a 90-day calendar; schedules, start/stop now, the creatures and objects that appear (or vanish) during an event, and seasonal quests.
+- **Dungeons & raids**: entrances, bosses in order with their kill credit, elites and their heroic versions (one click creates a heroic copy), instance settings and entry requirements (level, item level, quests, items, achievements).
+- **Area triggers**: shown on the zone map by kind (teleport, inn, quest, script), dragged to move, created new; sent to the server and the client patch.
+- **Global text search** across creature, item, quest, gossip and broadcast texts (and more), with replace.
+- **Server dashboard** (SOAP): online players, announcements and notifications, mail to all, save and restart.
+- **Character inspector**: equipment, bags, quest log, mail and home location of any character, with revive, teleport home, mail an item or gold, rename at login, reset talents and kick.
 
 ### The client patch
-New icons, item looks, spells, item sets, start outfits and race/class combinations need files in the players' game client. The **Client Patch** page builds them into one `patch-X.MPQ`:
+New icons, item looks, spells, item sets, start outfits, race/class combinations, area triggers, creature looks, mounts, achievements and titles need files in the players' game client. The **Client Patch** page builds them into one `patch-X.MPQ`:
 - import your own images as icons; create item looks by recolouring or replacing the textures of an existing look, with a 3D preview rendered from the patch itself;
 - **Install in My Client** to try it, **Build Patch…** to share it (players copy it into `World of Warcraft/Data`);
-- existing custom patches are respected (their looks are kept; new IDs start above theirs).
+- existing custom patches are respected (their looks are kept; new IDs start above theirs);
+- **versions**: every build that changes something becomes a new version with your "what's new" notes; the app warns when the patch has changes your players don't have yet, and exports the notes for players.
 
 The app writes MPQ archives, DBC tables and BLP textures itself and checks them by reading them back.
 
@@ -106,6 +123,7 @@ The app writes MPQ archives, DBC tables and BLP textures itself and checks them 
 - **Stock Diff**: builds a pristine copy of the world database from your `azerothcore-wotlk` source and shows what you changed, per field, with revert.
 - **Backups**: world / characters / accounts to `.sql`, restore with a safety backup first (verified: 2.9 million rows come back identical).
 - **Module Export**: turns your custom content into a drop-in AzerothCore module (`modules/mod-…/` with idempotent SQL and the required loader stub).
+- **Project mode**: keeps your work in a folder with a git history — every saved change as SQL, the module and the client patch project — with snapshots and a history view. **Deploy** sends the changes another server doesn't have yet (for example from test to live), in order, and remembers what each server got. Snapshots need git (Xcode Command Line Tools).
 
 ## Build from source
 
