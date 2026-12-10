@@ -276,7 +276,7 @@ struct SpawnsView: View {
             selection = m.rows.first?.id
         }
         .sheet(item: $placement) { req in
-            PlacementView(request: req) { spots in
+            PlacementView(request: req, fit: Self.sheetSize()) { spots in
                 guard let m = model else { return }
                 if req.mode == .move, let id = req.row, let p = spots.first {
                     m.binding(id, "position_x").wrappedValue = .double(p.x)
@@ -317,7 +317,7 @@ struct SpawnsView: View {
                 if m.isDirty { Badge(text: "UNSAVED", color: .orange) }
                 Spacer()
                 Button { showPlacement = true } label: { Label("Place…", systemImage: "plus") }
-                Button { add3D(m) } label: { Label("Add in 3D…", systemImage: "cube.transparent") }
+                Button { add3D(m) } label: { Label("Add on Map / 3D…", systemImage: "mappin.and.ellipse") }
                     .disabled(app.models == nil || m.rows.isEmpty)
                     .help(app.models == nil ? "Add your WoW client in Settings → Client Data" : (m.rows.isEmpty ? "Place the first spawn with Place…, then add more in 3D" : "Click in the 3D world to add several spawns"))
                 Button {
@@ -374,11 +374,11 @@ struct SpawnsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack {
-                        Button { open3D(m, id) } label: { Label("Place in 3D…", systemImage: "cube.transparent") }
+                        Button { open3D(m, id) } label: { Label("Move on Map / 3D…", systemImage: "mappin.and.ellipse") }
                             .buttonStyle(WowButtonStyle())
                             .fixedSize()
                             .disabled(app.models == nil || app.minimap == nil)
-                            .help(app.models == nil ? "Add your WoW client in Settings → Client Data to place in 3D" : "See the spot with terrain, buildings and nearby spawns, and place by clicking")
+                            .help(app.models == nil ? "Add your WoW client in Settings → Client Data to place visually" : "Step 1: pick the rough spot on the zone map. Step 2: the exact spot in 3D, with terrain, buildings and nearby spawns")
                         Spacer()
                         Button(role: .destructive) { m.remove(id); selection = m.rows.first?.id } label: { Image(systemName: "trash") }
                             .help("Remove this spawn (applied when you save the spawns)")
@@ -411,6 +411,12 @@ struct SpawnsView: View {
         }
     }
 
+    /// Sheets can't be larger than the window they belong to (they get cut off): size the placement sheet to fit.
+    static func sheetSize() -> CGSize {
+        let win = (NSApp.keyWindow ?? NSApp.mainWindow)?.frame.size ?? CGSize(width: 1400, height: 900)
+        return CGSize(width: max(720, min(1400, win.width - 40)), height: max(520, min(940, win.height - 70)))
+    }
+
     /// Add several new spawns by clicking in 3D, starting where the selected (or first) spawn is.
     private func add3D(_ m: SpawnListModel) {
         guard let r = m.rows.first(where: { $0.id == selection }) ?? m.rows.first else { return }
@@ -419,13 +425,13 @@ struct SpawnsView: View {
                                      map: r.values["map"]?.int ?? 0, x: d("position_x"), y: d("position_y"), z: d("position_z"), o: d("orientation"))
     }
 
-    private func open3D(_ m: SpawnListModel, _ id: UUID) {
+    private func open3D(_ m: SpawnListModel, _ id: UUID, in3D: Bool = false) {
         guard let r = m.rows.first(where: { $0.id == id }) else { return }
         func d(_ c: String) -> Double { r.values[m.schema?.resolve(c) ?? c]?.double ?? 0 }
         func i(_ c: String) -> Int64 { r.values[m.schema?.resolve(c) ?? c]?.int ?? 0 }
         placement = PlacementRequest(kind: m.table == "gameobject" ? .gameObject : .creature, entry: entry, title: entryName,
                                      map: i("map"), x: d("position_x"), y: d("position_y"), z: d("position_z"), o: d("orientation"),
-                                     guid: i("guid"), row: id)
+                                     guid: i("guid"), row: id, startIn3D: in3D)
     }
 
     /// Live map of this spawn and its neighbours on the same map. Drag a marker to move it.
@@ -442,7 +448,7 @@ struct SpawnsView: View {
                     Text("· \(n)").foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button { open3D(m, id) } label: { Label("3D…", systemImage: "cube.transparent") }
+                Button { open3D(m, id, in3D: true) } label: { Label("Open in 3D…", systemImage: "cube.transparent") }
                     .controlSize(.small)
                     .disabled(app.models == nil || app.minimap == nil)
                     .help("Open this spot in 3D")

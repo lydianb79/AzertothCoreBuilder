@@ -170,6 +170,29 @@ struct WowButtonStyle: ButtonStyle {
     }
 }
 
+/// Dark stone button with a gold rim — for secondary actions next to a WowButtonStyle.
+struct WowSecondaryButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
+    @Environment(\.controlSize) private var size
+    func makeBody(configuration: Configuration) -> some View {
+        let small = size == .small || size == .mini
+        configuration.label
+            .font(small ? .callout : Wow.font(13))
+            .foregroundStyle(enabled ? Wow.cream : Wow.muted)
+            .padding(.horizontal, small ? 9 : 13).padding(.vertical, small ? 4 : 6)
+            .background(
+                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                    .fill(LinearGradient(colors: configuration.isPressed ? [Color(white: 0.10), Color(white: 0.18)] : [Color(white: 0.24), Color(white: 0.13)],
+                                         startPoint: .top, endPoint: .bottom))
+            )
+            .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(Wow.goldDim.opacity(enabled ? 0.8 : 0.3), lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 3).inset(by: 1.5).strokeBorder(.white.opacity(configuration.isPressed ? 0 : 0.08), lineWidth: 0.5))
+            .shadow(color: .black.opacity(0.5), radius: 1.5, y: 1)
+            .contentShape(Rectangle())
+            .opacity(enabled ? 1 : 0.6)
+    }
+}
+
 /// Square icon in a dark bevelled slot, like an action-bar button.
 struct WowIconSlot: View {
     let image: NSImage?

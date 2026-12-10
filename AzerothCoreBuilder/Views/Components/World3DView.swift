@@ -56,6 +56,37 @@ final class World3DModel {
     }
 }
 
+/// Compact version of the layer controls: one menu plus reload (fits narrow windows).
+struct World3DLayerMenu: View {
+    @Bindable var model: World3DModel
+    var body: some View {
+        HStack(spacing: 6) {
+            Menu {
+                Picker("Area", selection: $model.radius) {
+                    Text("100 yd").tag(100.0); Text("180 yd").tag(180.0); Text("300 yd").tag(300.0); Text("450 yd").tag(450.0)
+                }
+                Divider()
+                Toggle("Buildings", isOn: $model.layers.buildings)
+                Toggle("Props", isOn: $model.layers.doodads)
+                Toggle("Spawns", isOn: $model.layers.spawns)
+                Toggle("Holiday Decor", isOn: $model.layers.events).disabled(!model.layers.spawns)
+            } label: {
+                Label("\(Int(model.radius)) yd · Layers", systemImage: "square.3.layers.3d")
+            }
+            .fixedSize()
+            .help("How much of the surroundings to load, and what to show")
+            Button { model.reloadToken += 1 } label: { Image(systemName: "arrow.clockwise") }
+                .buttonStyle(WowSecondaryButtonStyle())
+                .help("Reload the surroundings")
+        }
+        .onChange(of: model.radius) { model.reloadToken += 1 }
+        .onChange(of: model.layers.buildings) { model.reloadToken += 1 }
+        .onChange(of: model.layers.doodads) { model.reloadToken += 1 }
+        .onChange(of: model.layers.spawns) { model.reloadToken += 1 }
+        .onChange(of: model.layers.events) { model.reloadToken += 1 }
+    }
+}
+
 /// Header controls: area size, layers and reload.
 struct World3DLayerControls: View {
     @Bindable var model: World3DModel

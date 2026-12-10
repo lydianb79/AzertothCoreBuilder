@@ -19,6 +19,8 @@ struct PlacementRequest: Identifiable {
     var guid: Int64 = 0
     /// Spawn list row to write back to
     var row: UUID? = nil
+    /// Open straight in 3D (skip the map step)
+    var startIn3D = false
 }
 
 struct PlacedSpot { var x, y, z, o: Double }
@@ -29,6 +31,8 @@ struct PlacementView: View {
     @Environment(\.dismiss) private var dismiss
     let request: PlacementRequest
     let apply: ([PlacedSpot]) -> Void
+    /// Size of the sheet (fits the window it opens from)
+    var fit: CGSize? = nil
     @State private var world: World3DModel
     @State private var display: Int64 = 0
     /// Add mode: clicking the ground adds (true) or moves the selected one (false)
@@ -41,12 +45,15 @@ struct PlacementView: View {
     @State private var rough: SIMD3<Double>?
     private static let roughID = UUID()
 
-    init(request: PlacementRequest, apply: @escaping ([PlacedSpot]) -> Void) {
+    init(request: PlacementRequest, fit: CGSize? = nil, apply: @escaping ([PlacedSpot]) -> Void) {
         self.request = request
+        self.fit = fit
         self.apply = apply
         let w = World3DModel(map: request.map, center: SIMD3(request.x, request.y, request.z))
         if request.mode == .move { w.exclude = (request.guid, request.kind) }
         _world = State(initialValue: w)
+        _view2D = State(initialValue: !request.startIn3D)
+        _visited3D = State(initialValue: request.startIn3D)
     }
 
     private var selectedIndex: Int? { world.markers.firstIndex { $0.id == world.selected } }
@@ -65,7 +72,7 @@ struct PlacementView: View {
             }
             controls
         }
-        .frame(minWidth: 1040, idealWidth: 1280, minHeight: 680, idealHeight: 820)
+        .frame(minWidth: 720, idealWidth: fit?.width ?? 1200, maxWidth: fit?.width, minHeight: 520, idealHeight: fit?.height ?? 800, maxHeight: fit?.height)
         .background(WowBackground())
         .task {
             guard let db = app.db else { return }
@@ -154,95 +161,113 @@ struct PlacementView: View {
                      color: request.kind == .creature ? EntityKind.creature.tint : EntityKind.gameObject.tint, size: 34)
             VStack(alignment: .leading, spacing: 2) {
                 Text(request.mode == .add ? "Add \(request.title)" : "Place \(request.title)").font(Wow.font(18)).foregroundStyle(Wow.gold)
+                    .lineLimit(1)
                 Text(app.dbcName(.map, request.map) ?? "Map \(request.map)").font(.caption).foregroundStyle(Wow.muted)
             }
-            Spacer()
+            .layoutPriority(-1)
+            Spacer(minLength: 8)
+            if !view2D { World3DLayerMenu(model: world) }
             Picker("", selection: Binding(get: { view2D }, set: { if $0 { view2D = true } else { show3D() } })) {
                 Label("1 · Map", systemImage: "map").tag(true)
                 Label("2 · 3D", systemImage: "cube").tag(false)
             }
             .pickerStyle(.segmented).labelsHidden().fixedSize()
             .help("Choose the rough spot on the map, then the exact spot in 3D")
-            if !view2D { World3DLayerControls(model: world) }
         }
         .padding(12)
     }
 
+    private func caption(_ t: String) -> some View {
+        Text(t).font(Wow.font(10)).tracking(1.2).foregroundStyle(Wow.goldDim).lineLimit(1).fixedSize()
+    }
+
     private var controls: some View {
-        HStack(spacing: 16) {
-            if request.mode == .add && !view2D {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("CLICK TO").font(Wow.font(10)).tracking(1.2).foregroundStyle(Wow.goldDim)
-                    Picker("", selection: $addTool) {
-                        Text("Add").tag(true); Text("Move Selected").tag(false)
+        HStack(alignment: .bottom, spacing: 12) {
+            FlowLayout(spacing: 16, lineSpacing: 10) {
+                if request.mode == .add && !view2D {
+                    VStack(alignment: .leading, spacing: 4) {
+                        caption("CLICK TO")
+                        Picker("", selection: $addTool) {
+                            Text("Add").tag(true); Text("Move Selected").tag(false)
+                        }
+                        .pickerStyle(.segmented).labelsHidden().fixedSize()
                     }
-                    .pickerStyle(.segmented).labelsHidden().frame(width: 190)
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("NEW SPAWNS: \(world.markers.count)").font(Wow.font(10)).tracking(1.2).foregroundStyle(Wow.goldDim)
-                    Button("Remove Selected") {
-                        if let i = selectedIndex { world.markers.remove(at: i); world.selected = world.markers.last?.id }
+                    VStack(alignment: .leading, spacing: 4) {
+                        caption("NEW SPAWNS: \(world.markers.count)")
+                        Button("Remove Selected") {
+                            if let i = selectedIndex { world.markers.remove(at: i); world.selected = world.markers.last?.id }
+                        }
+                        .disabled(selectedIndex == nil)
+                        .keyboardShortcut(.delete, modifiers: [])
                     }
-                    .disabled(selectedIndex == nil)
-                    .keyboardShortcut(.delete, modifiers: [])
-                    .controlSize(.small)
                 }
-            }
-            if let i = selectedIndex {
-                let m = world.markers[i]
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("POSITION").font(Wow.font(10)).tracking(1.2).foregroundStyle(Wow.goldDim)
-                    Text(String(format: "X %.2f  Y %.2f  Z %.2f", m.x, m.y, m.z))
-                        .font(.system(.callout, design: .monospaced)).foregroundStyle(Wow.cream).textSelection(.enabled)
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("HEIGHT").font(Wow.font(10)).tracking(1.2).foregroundStyle(Wow.goldDim)
-                    HStack(spacing: 4) {
-                        Button("−1") { world.markers[i].z -= 1 }
-                        Button("−0.1") { world.markers[i].z -= 0.1 }.keyboardShortcut(.downArrow, modifiers: [.option])
-                        Button("+0.1") { world.markers[i].z += 0.1 }.keyboardShortcut(.upArrow, modifiers: [.option])
-                        Button("+1") { world.markers[i].z += 1 }
+                if let i = selectedIndex {
+                    let m = world.markers[i]
+                    VStack(alignment: .leading, spacing: 4) {
+                        caption("POSITION")
+                        Text(String(format: "X %.2f  Y %.2f  Z %.2f", m.x, m.y, m.z))
+                            .font(.system(.callout, design: .monospaced)).foregroundStyle(Wow.cream).textSelection(.enabled)
+                            .fixedSize()
                     }
-                    .controlSize(.small).fixedSize()
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("FACING  \(Int(Self.degrees(m.o).rounded()))°  (Q / E)").font(Wow.font(10)).tracking(1.2).foregroundStyle(Wow.goldDim)
-                    HStack(spacing: 6) {
-                        Button { turn(i, 5) } label: { Image(systemName: "arrow.counterclockwise") }.keyboardShortcut("q", modifiers: [])
-                        Slider(value: Binding(get: { Self.degrees(world.markers[i].o) }, set: { world.markers[i].o = $0 * .pi / 180 }), in: 0...359.9)
-                            .frame(width: 150)
-                        Button { turn(i, -5) } label: { Image(systemName: "arrow.clockwise") }.keyboardShortcut("e", modifiers: [])
-                        if !view2D { Button("Face Camera") {
-                            if let c = world.cameraWorld?() {
-                                var a = atan2(c.y - world.markers[i].y, c.x - world.markers[i].x)
-                                if a < 0 { a += 2 * .pi }
-                                world.markers[i].o = a
+                    VStack(alignment: .leading, spacing: 4) {
+                        caption("HEIGHT")
+                        HStack(spacing: 4) {
+                            Button("−1") { world.markers[i].z -= 1 }
+                            Button("−0.1") { world.markers[i].z -= 0.1 }.keyboardShortcut(.downArrow, modifiers: [.option])
+                            Button("+0.1") { world.markers[i].z += 0.1 }.keyboardShortcut(.upArrow, modifiers: [.option])
+                            Button("+1") { world.markers[i].z += 1 }
+                        }
+                        .fixedSize()
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        caption("FACING  \(Int(Self.degrees(m.o).rounded()))°  (Q / E)")
+                        HStack(spacing: 6) {
+                            Button { turn(i, 5) } label: { Image(systemName: "arrow.counterclockwise") }.keyboardShortcut("q", modifiers: [])
+                            Slider(value: Binding(get: { Self.degrees(world.markers[i].o) }, set: { world.markers[i].o = $0 * .pi / 180 }), in: 0...359.9)
+                                .frame(width: 130)
+                            Button { turn(i, -5) } label: { Image(systemName: "arrow.clockwise") }.keyboardShortcut("e", modifiers: [])
+                            if !view2D {
+                                Button("Face Camera") {
+                                    if let c = world.cameraWorld?() {
+                                        var a = atan2(c.y - world.markers[i].y, c.x - world.markers[i].x)
+                                        if a < 0 { a += 2 * .pi }
+                                        world.markers[i].o = a
+                                    }
+                                }
                             }
-                        } }
+                        }
+                        .fixedSize()
                     }
-                    .controlSize(.small).fixedSize()
+                    if !view2D && world.isFarFromCenter(m.x, m.y) {
+                        Button("Load Here") { world.recenter(m.x, m.y, m.z) }
+                            .help("You placed near the edge of the loaded area — reload the surroundings around this spot")
+                    }
+                    TeleportButton(map: request.map, x: m.x, y: m.y, z: m.z, o: m.o)
                 }
-                if world.isFarFromCenter(m.x, m.y) {
-                    Button("Load Here") { world.recenter(m.x, m.y, m.z) }
-                        .help("You placed near the edge of the loaded area — reload the surroundings around this spot")
+            }
+            .controlSize(.small)
+            Spacer(minLength: 0)
+            HStack(spacing: 8) {
+                if !view2D {
+                    Button("Focus") {
+                        if let i = selectedIndex { world.focusOn?(world.markers[i].x, world.markers[i].y, world.markers[i].z) }
+                        else { world.focusOn?(world.center.x, world.center.y, world.center.z) }
+                    }
+                    .help("Point the camera at the selected spawn")
                 }
-                TeleportButton(map: request.map, x: m.x, y: m.y, z: m.z, o: m.o)
+                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(request.mode == .add ? "Add \(world.markers.count) Spawn\(world.markers.count == 1 ? "" : "s")" : "Apply Position") {
+                    func r(_ v: Double) -> Double { (v * 1000).rounded() / 1000 }
+                    apply(world.markers.map { PlacedSpot(x: r($0.x), y: r($0.y), z: r($0.z), o: r($0.o)) })
+                    dismiss()
+                }
+                .buttonStyle(WowButtonStyle())
+                .keyboardShortcut(.defaultAction)
+                .disabled(world.markers.isEmpty)
             }
-            Spacer()
-            if !view2D { Button("Focus") {
-                if let i = selectedIndex { world.focusOn?(world.markers[i].x, world.markers[i].y, world.markers[i].z) }
-                else { world.focusOn?(world.center.x, world.center.y, world.center.z) }
-            } }
-            Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
-            Button(request.mode == .add ? "Add \(world.markers.count) Spawn\(world.markers.count == 1 ? "" : "s")" : "Apply Position") {
-                func r(_ v: Double) -> Double { (v * 1000).rounded() / 1000 }
-                apply(world.markers.map { PlacedSpot(x: r($0.x), y: r($0.y), z: r($0.z), o: r($0.o)) })
-                dismiss()
-            }
-            .buttonStyle(WowButtonStyle())
-            .keyboardShortcut(.defaultAction)
-            .disabled(world.markers.isEmpty)
+            .fixedSize()
         }
+        .buttonStyle(WowSecondaryButtonStyle())
         .padding(12)
         .background(.black.opacity(0.35))
         .overlay(alignment: .top) { Rectangle().fill(Wow.goldDark).frame(height: 1) }
