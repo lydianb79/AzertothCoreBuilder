@@ -95,6 +95,7 @@ enum Wow {
         "point.3.connected.trianglepath.dotted": "Ability_Marksmanship",
         "hammer.circle.fill": "Trade_BlackSmithing",
         "checklist": "INV_Misc_Note_06",
+        "paintbrush.pointed.fill": "INV_Inscription_Pigment_Bug07",
         "externaldrive.fill": "INV_Misc_Bag_10",
         "rectangle.and.pencil.and.ellipsis": "INV_Inscription_Scroll",
         "arrow.triangle.2.circlepath": "Spell_Holy_BorrowedTime",

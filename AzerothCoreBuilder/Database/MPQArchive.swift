@@ -151,10 +151,31 @@ final class MPQArchive: @unchecked Sendable {
 final class MPQChain: @unchecked Sendable {
     let archives: [MPQArchive]   // lowest priority first
     let folder: URL
+    /// Files in memory that win over every archive (patch previews); keys lowercased with backslashes
+    let overlay: [String: Data]
 
-    init(archives: [MPQArchive], folder: URL) {
+    init(archives: [MPQArchive], folder: URL, overlay: [String: Data] = [:]) {
         self.archives = archives
         self.folder = folder
+        self.overlay = overlay
+    }
+
+    private static func key(_ name: String) -> String { name.replacingOccurrences(of: "/", with: "\\").lowercased() }
+
+    /// The same archives with some files replaced in memory.
+    func withOverlay(_ files: [String: Data]) -> MPQChain {
+        var o = overlay
+        for (k, v) in files { o[Self.key(k)] = v }
+        return MPQChain(archives: archives, folder: folder, overlay: o)
+    }
+
+    /// Reads a file ignoring one archive (e.g. our own installed patch, to get the original).
+    func read(_ name: String, excluding fileName: String) -> Data? {
+        for a in archives.reversed() where a.url.lastPathComponent.caseInsensitiveCompare(fileName) != .orderedSame {
+            if a.isDeleted(name) { return nil }
+            if a.contains(name) { return try? a.read(name) }
+        }
+        return nil
     }
 
     /// Opens a WoW 3.3.5a `Data` folder (or the client folder containing it) in the client's load order.
@@ -199,6 +220,7 @@ final class MPQChain: @unchecked Sendable {
     }
 
     func read(_ name: String) -> Data? {
+        if !overlay.isEmpty, let d = overlay[Self.key(name)] { return d }
         for a in archives.reversed() {
             if a.isDeleted(name) { return nil }
             if a.contains(name) { return try? a.read(name) }
@@ -207,7 +229,8 @@ final class MPQChain: @unchecked Sendable {
     }
 
     func contains(_ name: String) -> Bool {
-        archives.reversed().contains { $0.contains(name) }
+        if !overlay.isEmpty, overlay[Self.key(name)] != nil { return true }
+        return archives.reversed().contains { $0.contains(name) }
     }
 }
 

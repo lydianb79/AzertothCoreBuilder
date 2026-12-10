@@ -43,12 +43,16 @@ final class IconCache {
     @ObservationIgnored private var chain: MPQChain?
     @ObservationIgnored private var requested: Set<String> = []
 
+    /// Icons of the client patch being made (by lowercased name), shown before it's installed
+    var overrides: [String: NSImage] = [:]
+
     var isAvailable: Bool { chain != nil }
 
     func reset(_ c: MPQChain?) { chain = c; images = [:]; requested = [] }
 
     /// `name` is either "INV_Sword_39" or a full path like "Interface\Icons\Spell_Fire_FlameBolt".
     func icon(_ name: String) -> NSImage? {
+        if !overrides.isEmpty, let o = overrides[name.lowercased()] { return o }
         guard !name.isEmpty, let chain else { return nil }
         var path = name.contains("\\") ? name : "Interface\\Icons\\" + name
         if !path.lowercased().hasSuffix(".blp") { path += ".blp" }

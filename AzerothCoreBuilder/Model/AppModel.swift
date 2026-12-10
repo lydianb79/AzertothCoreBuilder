@@ -17,6 +17,7 @@ enum SidebarItem: Hashable, Identifiable {
     case talents
     case skills
     case conditions
+    case clientPatch
     var id: Self { self }
 
     var title: String {
@@ -36,6 +37,7 @@ enum SidebarItem: Hashable, Identifiable {
         case .talents: return "Talents"
         case .skills: return "Skills & Professions"
         case .conditions: return "Conditions"
+        case .clientPatch: return "Client Patch"
         }
     }
     var icon: String {
@@ -55,6 +57,7 @@ enum SidebarItem: Hashable, Identifiable {
         case .talents: return "point.3.connected.trianglepath.dotted"
         case .skills: return "hammer.circle.fill"
         case .conditions: return "checklist"
+        case .clientPatch: return "paintbrush.pointed.fill"
         }
     }
     var tint: Color {
@@ -74,6 +77,7 @@ enum SidebarItem: Hashable, Identifiable {
         case .talents: return .orange
         case .skills: return .brown
         case .conditions: return .teal
+        case .clientPatch: return .pink
         }
     }
 }
@@ -156,6 +160,8 @@ final class AppModel {
     let names = NameCache()
     /// Creature / quest / game object tooltips
     let entityInfo = EntityInfoCache()
+    /// Custom icons and item looks for players' clients
+    let clientPatch = ClientPatch()
     var dbc = DBCStore()
     var dbcFolderPath: String?
     /// WoW 3.3.5a client (MPQ archives): minimap tiles, icons and DBC names.

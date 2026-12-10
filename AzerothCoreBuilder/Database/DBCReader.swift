@@ -32,6 +32,10 @@ struct DBCFile: Sendable {
         strings = data.subdata(in: end..<(end + stringSize))
     }
 
+    /// Raw bytes, for writing a changed copy (DBCWriter)
+    var recordData: Data { records }
+    var stringData: Data { strings }
+
     func uint(_ record: Int, _ field: Int) -> UInt32 {
         let o = records.startIndex + record * recordSize + field * 4
         return UInt32(records[o]) | UInt32(records[o + 1]) << 8 | UInt32(records[o + 2]) << 16 | UInt32(records[o + 3]) << 24

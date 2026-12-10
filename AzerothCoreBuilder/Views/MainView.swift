@@ -29,6 +29,7 @@ struct MainView: View {
                     row(.worldCheck)
                     row(.backups)
                     row(.module)
+                    row(.clientPatch)
                 } header: { sectionHeader("Tools") }
             }
             .listStyle(.sidebar)
@@ -100,6 +101,7 @@ struct MainView: View {
         case .talents: TalentsView()
         case .skills: SkillsView()
         case .conditions: ConditionsView()
+        case .clientPatch: ClientPatchView()
         }
     }
 }
