@@ -296,7 +296,9 @@ struct ReferenceField: View {
         let (k, id) = resolved
         HStack(spacing: 6) {
             IntegerField(value: $value, width: compact ? 72 : 90)
-            if id > 0 {
+            if id > 0 && k == .item {
+                ItemLink(id: id)
+            } else if id > 0 {
                 let name = app.names.name(k, id)
                 Button {
                     app.open(k, id: id)

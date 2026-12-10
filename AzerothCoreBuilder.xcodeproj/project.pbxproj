@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		051727C8320EFA3A08804410 /* ItemTooltip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CE91A52CD64E6978FD293A8 /* ItemTooltip.swift */; };
 		08770D7D283FD5F3C0AB8302 /* World3DView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95D4984060B6A79BF6A2963D /* World3DView.swift */; };
 		0FA826263C8776697FEB824B /* Wizards.swift in Sources */ = {isa = PBXBuildFile; fileRef = 691312E2DE227774E9CE7A16 /* Wizards.swift */; };
 		10C86D55EA67CC24122C4E67 /* BackupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7370A0B7E33DB6350B8BB370 /* BackupView.swift */; };
@@ -78,6 +79,7 @@
 		0106604225501AE130617755 /* ModuleExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModuleExporter.swift; sourceTree = "<group>"; };
 		038DCA54EC2B352A67CE5B82 /* ADTFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ADTFile.swift; sourceTree = "<group>"; };
 		0769BEF558B51019E0D3478F /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
+		0CE91A52CD64E6978FD293A8 /* ItemTooltip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemTooltip.swift; sourceTree = "<group>"; };
 		0D36585B394DD9F208D7F467 /* MySQLConnection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MySQLConnection.swift; sourceTree = "<group>"; };
 		15EF027ED5B9533EC6E6DC39 /* PreviewPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewPanel.swift; sourceTree = "<group>"; };
 		175FA76A5DFDEC2B4EBE34F8 /* ModelScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelScene.swift; sourceTree = "<group>"; };
@@ -285,6 +287,7 @@
 			children = (
 				5993E17F027D9526255E22CD /* DisplayPicker.swift */,
 				6CC1128AEC55CF42CEF7EBA2 /* FieldEditors.swift */,
+				0CE91A52CD64E6978FD293A8 /* ItemTooltip.swift */,
 				25FC9A91F0E799139E9524E9 /* MapViews.swift */,
 				3076FAEB62A9A3A87F23FCA2 /* ModelPreviewView.swift */,
 				175FA76A5DFDEC2B4EBE34F8 /* ModelScene.swift */,
@@ -385,6 +388,7 @@
 				A621443AAC07D5A68E848323 /* GossipView.swift in Sources */,
 				D9C6A23D53F6F18FC02AFD73 /* HealthCheck.swift in Sources */,
 				A99A5BD05929475EC664FCC4 /* HealthCheckView.swift in Sources */,
+				051727C8320EFA3A08804410 /* ItemTooltip.swift in Sources */,
 				E002F647449CCA006D45C371 /* ListFilters.swift in Sources */,
 				92E55990C7D57991AE4C70A5 /* M2Animation.swift in Sources */,
 				4440B1905854FAC048F4275D /* M2Model.swift in Sources */,

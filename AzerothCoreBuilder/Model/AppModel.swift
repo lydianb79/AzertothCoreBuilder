@@ -424,17 +424,39 @@ final class AppModel {
     }
 }
 
+/// What an item tooltip shows (loaded together with item names).
+struct ItemInfo: Sendable {
+    var name = "", quality: Int64 = 1, displayID: Int64 = 0
+    var itemClass: Int64 = 0, subclass: Int64 = 0, inventoryType: Int64 = 0
+    var itemLevel: Int64 = 0, requiredLevel: Int64 = 0, bonding: Int64 = 0
+    var armor: Int64 = 0, dmgMin: Double = 0, dmgMax: Double = 0, delay: Int64 = 0
+    var durability: Int64 = 0, stackable: Int64 = 1, sellPrice: Int64 = 0, startQuest: Int64 = 0
+    var stats: [(type: Int64, value: Int64)] = []
+    var spells: [(id: Int64, trigger: Int64)] = []
+    var description = ""
+}
+
 /// Batches and caches ID → name lookups for reference fields.
 @MainActor
 @Observable
 final class NameCache {
     @ObservationIgnored var database: WorldDatabase?
     private var names: [EntityKind: [Int64: String]] = [:]
+    /// Items: quality, icon and tooltip data, loaded with the name
+    private var items: [Int64: ItemInfo] = [:]
+
+    /// Item details (nil while loading or when the item doesn't exist).
+    func item(_ id: Int64) -> ItemInfo? {
+        guard id > 0 else { return nil }
+        if let i = items[id] { return i }
+        _ = name(.item, id)
+        return nil
+    }
     @ObservationIgnored private var missing: [EntityKind: Set<Int64>] = [:]
     @ObservationIgnored private var pending: [EntityKind: Set<Int64>] = [:]
     @ObservationIgnored private var flushTask: Task<Void, Never>?
 
-    func clear() { names = [:]; missing = [:]; pending = [:] }
+    func clear() { names = [:]; items = [:]; missing = [:]; pending = [:] }
 
     /// Returns the cached name, scheduling a lookup if unknown. "" means "does not exist".
     func name(_ kind: EntityKind, _ id: Int64) -> String? {
@@ -453,6 +475,7 @@ final class NameCache {
 
     func invalidate(_ kind: EntityKind, _ id: Int64) {
         names[kind]?[id] = nil
+        if kind == .item { items[id] = nil }
         missing[kind]?.remove(id)
     }
 
@@ -470,6 +493,7 @@ final class NameCache {
         flushTask = nil
         guard let database else { return }
         for (kind, ids) in batch where !ids.isEmpty {
+            if kind == .item { await flushItems(ids, database); continue }
             let def = kind.definition
             let list = ids.map(String.init).joined(separator: ",")
             let sql = "SELECT \(SQL.ident(def.primaryKey)), \(SQL.ident(def.nameColumn)) FROM \(SQL.ident(def.table)) WHERE \(SQL.ident(def.primaryKey)) IN (\(list))"
@@ -480,5 +504,40 @@ final class NameCache {
             }
             missing[kind, default: []].formUnion(ids.subtracting(found))
         }
+    }
+
+    private static let itemColumns = ["entry", "name", "Quality", "displayid", "class", "subclass", "InventoryType", "ItemLevel",
+                                      "RequiredLevel", "bonding", "armor", "dmg_min1", "dmg_max1", "delay", "MaxDurability",
+                                      "stackable", "SellPrice", "startquest", "description"]
+        + (1...10).flatMap { ["stat_type\($0)", "stat_value\($0)"] }
+        + (1...5).flatMap { ["spellid_\($0)", "spelltrigger_\($0)"] }
+
+    private func flushItems(_ ids: Set<Int64>, _ database: WorldDatabase) async {
+        let list = ids.map(String.init).joined(separator: ",")
+        let sql = "SELECT \(Self.itemColumns.map(SQL.ident).joined(separator: ", ")) FROM `item_template` WHERE `entry` IN (\(list))"
+        guard let r = try? await database.query(sql) else {
+            // Older / customised schemas: names only
+            if let r = try? await database.query("SELECT `entry`, `name` FROM `item_template` WHERE `entry` IN (\(list))") {
+                var found = Set<Int64>()
+                for row in r.rows { if let id = row[0].int { names[.item, default: [:]][id] = row[1].string; found.insert(id) } }
+                missing[.item, default: []].formUnion(ids.subtracting(found))
+            }
+            return
+        }
+        var found = Set<Int64>()
+        for row in r.rows {
+            guard let id = row[0].int else { continue }
+            func i(_ c: Int) -> Int64 { row[c].int ?? 0 }
+            var info = ItemInfo(name: row[1].string, quality: i(2), displayID: i(3), itemClass: i(4), subclass: i(5),
+                                inventoryType: i(6), itemLevel: i(7), requiredLevel: i(8), bonding: i(9), armor: i(10),
+                                dmgMin: row[11].double ?? 0, dmgMax: row[12].double ?? 0, delay: i(13), durability: i(14),
+                                stackable: i(15), sellPrice: i(16), startQuest: i(17), description: row[18].string)
+            for k in 0..<10 where i(19 + k * 2) != 0 && i(20 + k * 2) != 0 { info.stats.append((i(19 + k * 2), i(20 + k * 2))) }
+            for k in 0..<5 where i(39 + k * 2) > 0 { info.spells.append((i(39 + k * 2), i(40 + k * 2))) }
+            items[id] = info
+            names[.item, default: [:]][id] = info.name
+            found.insert(id)
+        }
+        missing[.item, default: []].formUnion(ids.subtracting(found))
     }
 }
