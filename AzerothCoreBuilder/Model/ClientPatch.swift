@@ -25,6 +25,10 @@ struct ClientPatchProject: Codable {
     var patchName = "patch-A.MPQ"
     var icons: [CustomIcon] = []
     var looks: [CustomLook] = []
+    /// Race / class combinations the character screen should offer (optional: older projects lack it)
+    var combos: [RaceClass.Combo]? = nil
+
+    var isEmpty: Bool { icons.isEmpty && looks.isEmpty && (combos ?? []).isEmpty }
 }
 
 /// The client patch: custom icons and item looks, built into an MPQ that players put in their Data folder.
@@ -150,7 +154,7 @@ final class ClientPatch {
             throw MPQArchive.Failure(message: "ItemDisplayInfo.dbc not found in the client")
         }
         var w = DBCWriter(dbc)
-        var files: [(String, Data)] = []
+        var files: [(name: String, data: Data)] = []
         var notes: [String] = []
         for icon in project.icons {
             guard let img = Self.cgImage(assets.appendingPathComponent(icon.file)), let blp = BLPWriter.encode(img, maxSize: 64, size: (64, 64)) else {
@@ -184,7 +188,8 @@ final class ClientPatch {
             w.put(rec)
         }
         let table = w.data()
-        files.insert((dbcPath, table), at: 0)
+        if !project.looks.isEmpty { files.insert((dbcPath, table), at: 0) }
+        buildCombos(chain: chain, into: &files, notes: &notes)
         return Built(files: files, dbc: table, notes: notes)
     }
 }

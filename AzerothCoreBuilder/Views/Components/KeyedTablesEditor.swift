@@ -10,6 +10,9 @@ struct KeyedTableSpec: Identifiable, Sendable {
     var reload: String? = nil
     /// Better editors for some columns
     var kinds: [String: FieldKind] = [:]
+    /// Rows to show instead of `key = value` (e.g. "`race` = 1 AND `class` = 2"); new rows get `prefill`
+    var filter: String? = nil
+    var prefill: [String: Int64] = [:]
     var id: String { table }
 }
 
@@ -40,7 +43,7 @@ final class KeyedTablesModel {
         for spec in specs {
             guard let s = try? await db.schema(spec.table) else { continue }
             let k = s.resolve(spec.key) ?? spec.key
-            let rows = (try? await db.fetchRows(spec.table, where: "\(SQL.ident(k)) = \(key)")) ?? []
+            let rows = (try? await db.fetchRows(spec.table, where: spec.filter ?? "\(SQL.ident(k)) = \(key)")) ?? []
             out[spec.table] = TableState(schema: s, rows: rows.map { RelatedRow(values: $0) }, original: rows)
         }
         tables = out
@@ -56,7 +59,8 @@ final class KeyedTablesModel {
     func addRow(_ spec: KeyedTableSpec) {
         guard var t = tables[spec.table] else { return }
         var row = t.schema.blankRow
-        row[t.schema.resolve(spec.key) ?? spec.key] = .integer(key)
+        if spec.filter == nil { row[t.schema.resolve(spec.key) ?? spec.key] = .integer(key) }
+        for (c, v) in spec.prefill { row[t.schema.resolve(c) ?? c] = .integer(v) }
         t.rows.append(RelatedRow(values: row))
         tables[spec.table] = t
     }
@@ -81,8 +85,12 @@ final class KeyedTablesModel {
         for spec in specs where isDirty(spec.table) {
             guard let t = tables[spec.table] else { continue }
             let k = t.schema.resolve(spec.key) ?? spec.key
-            out.append(SQLBuilder.delete(spec.table, key: [k: .integer(key)]))
-            let rows = t.rows.map { r -> [String: SQLValue] in var v = r.values; v[k] = .integer(key); return v }
+            if let f = spec.filter {
+                out.append("DELETE FROM \(SQL.ident(spec.table)) WHERE \(f);")
+            } else {
+                out.append(SQLBuilder.delete(spec.table, key: [k: .integer(key)]))
+            }
+            let rows = t.rows.map { r -> [String: SQLValue] in var v = r.values; if spec.filter == nil { v[k] = .integer(key) }; return v }
             if let s = SQLBuilder.insert(spec.table, schema: t.schema, rows: rows) { out.append(s) }
         }
         return out
@@ -160,7 +168,8 @@ struct KeyedTablesEditor: View {
     private func table(_ spec: KeyedTableSpec) -> some View {
         if let t = model.tables[spec.table] {
             let key = t.schema.resolve(spec.key) ?? spec.key
-            let cols = t.schema.columns.filter { $0.name != key && $0.name != "VerifiedBuild" }
+            let fixed = Set(spec.prefill.keys.map { $0.lowercased() })
+            let cols = t.schema.columns.filter { ($0.name != key || spec.filter != nil) && $0.name != "VerifiedBuild" && !fixed.contains($0.name.lowercased()) }
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(spec.title).font(Wow.font(14)).foregroundStyle(Wow.gold)

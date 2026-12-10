@@ -85,10 +85,10 @@ struct ClientPatchView: View {
             HStack(spacing: 8) {
                 Button { Task { await install() } } label: { Label("Install in My Client", systemImage: "arrow.down.app") }
                     .buttonStyle(WowButtonStyle())
-                    .disabled(app.client == nil || busy || (patch.project.looks.isEmpty && patch.project.icons.isEmpty))
+                    .disabled(app.client == nil || busy || patch.project.isEmpty)
                     .help("Writes the patch into your client's Data folder (restart the game to see it)")
                 Button { Task { await export() } } label: { Label("Build Patch…", systemImage: "shippingbox") }
-                    .disabled(app.client == nil || busy || (patch.project.looks.isEmpty && patch.project.icons.isEmpty))
+                    .disabled(app.client == nil || busy || patch.project.isEmpty)
                 Button { Task { await exportServerDBC() } } label: { Label("Server DBC…", systemImage: "server.rack") }
                     .disabled(app.client == nil || busy || patch.project.looks.isEmpty)
                     .help("ItemDisplayInfo.dbc with the new looks, for the server's dbc folder (only needed if your server checks display IDs)")

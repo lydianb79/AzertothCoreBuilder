@@ -69,7 +69,7 @@ struct DBCWriter {
         let raw = f.recordData
         records = (0..<f.recordCount).map { raw.subdata(in: (raw.startIndex + $0 * f.recordSize)..<(raw.startIndex + ($0 + 1) * f.recordSize)) }
         strings = f.stringData.isEmpty ? Data([0]) : f.stringData
-        for (i, r) in records.enumerated() { index[Self.u32(r, 0)] = i }
+        if recordSize >= 4 { for (i, r) in records.enumerated() { index[Self.u32(r, 0)] = i } }
     }
 
     static func u32(_ d: Data, _ field: Int) -> UInt32 {
@@ -97,6 +97,12 @@ struct DBCWriter {
         let id = Self.u32(record, 0)
         if let i = index[id] { records[i] = record } else { index[id] = records.count; records.append(record) }
     }
+
+    /// Appends a record as is (tables without an ID column, like CharBaseInfo).
+    mutating func append(raw record: Data) { records.append(record) }
+
+    var allRecords: [Data] { records }
+    var maxID: UInt32 { records.map { recordSize >= 4 ? Self.u32($0, 0) : 0 }.max() ?? 0 }
 
     func data() -> Data {
         var out = Data()

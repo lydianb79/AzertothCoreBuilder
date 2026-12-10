@@ -15,6 +15,7 @@ struct MainView: View {
                     row(.spells)
                     row(.talents)
                     row(.skills)
+                    row(.races)
                 } header: { sectionHeader("Spells & Skills") }
                 Section {
                     row(.teleports)
@@ -102,6 +103,7 @@ struct MainView: View {
         case .skills: SkillsView()
         case .conditions: ConditionsView()
         case .clientPatch: ClientPatchView()
+        case .races: RacesClassesView()
         }
     }
 }

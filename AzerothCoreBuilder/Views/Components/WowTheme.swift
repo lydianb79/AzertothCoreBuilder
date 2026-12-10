@@ -96,6 +96,7 @@ enum Wow {
         "hammer.circle.fill": "Trade_BlackSmithing",
         "checklist": "INV_Misc_Note_06",
         "paintbrush.pointed.fill": "INV_Inscription_Pigment_Bug07",
+        "person.3.fill": "Achievement_Character_Human_Male",
         "externaldrive.fill": "INV_Misc_Bag_10",
         "rectangle.and.pencil.and.ellipsis": "INV_Inscription_Scroll",
         "arrow.triangle.2.circlepath": "Spell_Holy_BorrowedTime",
