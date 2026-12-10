@@ -115,19 +115,25 @@ struct World3DView: NSViewRepresentable {
 
     func makeCoordinator() -> Coordinator { Coordinator(model: model) }
 
-    func makeNSView(context: Context) -> WorldRenderView {
-        let v = WorldRenderView()
-        v.onClick = { [weak c = context.coordinator] p in c?.clicked(at: p) }
+    func makeNSView(context: Context) -> SCNView {
+        let v = SCNView()
+        v.allowsCameraControl = true
+        v.defaultCameraController.interactionMode = .orbitTurntable
+        v.defaultCameraController.inertiaEnabled = true
+        v.antialiasingMode = .multisampling4X
+        v.backgroundColor = OverlayRenderer.sky
+        v.addGestureRecognizer(NSClickGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.clicked(_:))))
         context.coordinator.view = v
         context.coordinator.app = app
-        // Marker changes are applied right before each frame (on the main thread, like the drawing)
-        v.sceneDelegate = context.coordinator.overlayRenderer
+        // Marker changes and world swaps are applied in SceneKit's per-frame callback, right before drawing
+        v.delegate = context.coordinator.overlayRenderer
+        v.rendersContinuously = true
         model.cameraWorld = { [weak c = context.coordinator] in c?.cameraWorld() }
         model.focusOn = { [weak c = context.coordinator] x, y, z in c?.focus(x, y, z) }
         return v
     }
 
-    func updateNSView(_ v: WorldRenderView, context: Context) {
+    func updateNSView(_ v: SCNView, context: Context) {
         let c = context.coordinator
         // Read what the overlay depends on, so SwiftUI calls us when it changes
         _ = (model.markers, model.selected, model.connectPoints)
@@ -143,7 +149,7 @@ struct World3DView: NSViewRepresentable {
         static let sky = NSColor(calibratedRed: 0.42, green: 0.55, blue: 0.70, alpha: 1)
         static let gold = NSColor(calibratedRed: 1, green: 0.82, blue: 0.1, alpha: 1)
         let model: World3DModel
-        weak var view: WorldRenderView?
+        weak var view: SCNView?
         weak var app: AppModel?
         var builder: WorldSceneBuilder?
         var camera: SCNNode?
@@ -183,12 +189,7 @@ struct World3DView: NSViewRepresentable {
                 guard !Task.isCancelled else { return }
                 model.status = "Building the scene…"
                 await Task.yield()
-                // SceneKit objects only on the main thread, in an explicit transaction that is applied at once
-                SCNTransaction.begin()
-                SCNTransaction.disableActions = true
-                let root = builder.assemble(prepared)
-                SCNTransaction.commit()
-                SCNTransaction.flush()
+                let root = builder.assemble(prepared)   // SceneKit objects only on the main thread
                 self.install(root, builder: builder, radius: radius)
             }
         }
@@ -230,7 +231,7 @@ struct World3DView: NSViewRepresentable {
                 SCNTransaction.lock()
                 cam.worldPosition = builder.scenePoint(x: keep.0.x, y: keep.0.y, z: keep.0.z)
                 cam.orientation = keep.1
-                view?.cameraController.target = builder.scenePoint(x: model.center.x, y: model.center.y, z: model.center.z + 1)
+                view?.defaultCameraController.target = builder.scenePoint(x: model.center.x, y: model.center.y, z: model.center.z + 1)
                 SCNTransaction.unlock()
             } else {
                 focus(model.center.x, model.center.y, model.center.z)
@@ -273,7 +274,7 @@ struct World3DView: NSViewRepresentable {
             let p = builder.scenePoint(x: x, y: y, z: z)
             cam.position = SCNVector3(p.x, p.y + 14, p.z - 26)
             cam.look(at: SCNVector3(p.x, p.y + 1, p.z))
-            view?.cameraController.target = SCNVector3(p.x, p.y + 1, p.z)
+            view?.defaultCameraController.target = SCNVector3(p.x, p.y + 1, p.z)
         }
 
         func cameraWorld() -> (x: Double, y: Double)? {
@@ -284,8 +285,9 @@ struct World3DView: NSViewRepresentable {
 
         // MARK: Clicks
 
-        func clicked(at p: CGPoint) {
+        @objc func clicked(_ g: NSClickGestureRecognizer) {
             guard let v = view, let builder else { return }
+            let p = g.location(in: v)
             let hits = v.hitTest(p, options: [.categoryBitMask: WorldSceneBuilder.groundMask | WorldSceneBuilder.ghostMask,
                                               .searchMode: SCNHitTestSearchMode.closest.rawValue])
             guard let hit = hits.first else { return }
@@ -412,10 +414,6 @@ final class OverlayRenderer: NSObject, SCNSceneRendererDelegate, @unchecked Send
         if let first = graveyard.first, frame - first.frame > Self.graveFrames {
             graveyard.removeAll { frame - $0.frame > Self.graveFrames }
         }
-        // Explicit transaction: the changes take effect now, not in a deferred flush after this frame
-        SCNTransaction.begin()
-        SCNTransaction.disableActions = true
-        defer { SCNTransaction.commit() }
         if let nw = newWorld, let parent = oldWorld?.parent ?? overlay?.parent {
             oldWorld?.removeFromParentNode()
             bury(oldWorld); bury(builder)

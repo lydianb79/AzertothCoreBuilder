@@ -33,6 +33,8 @@ struct PlacementView: View {
     @State private var display: Int64 = 0
     /// Add mode: clicking the ground adds (true) or moves the selected one (false)
     @State private var addTool = true
+    /// Place on the flat zone map instead of in 3D (remembered)
+    @AppStorage("placement.view2D") private var view2D = false
 
     init(request: PlacementRequest, apply: @escaping ([PlacedSpot]) -> Void) {
         self.request = request
@@ -47,9 +49,13 @@ struct PlacementView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-            World3DContainer(model: world, hint: request.mode == .add
-                ? (addTool ? "Click to add a spawn  ·  click a ring to select it" : "Click to move the selected spawn") + "  ·  drag to orbit  ·  scroll to zoom  ·  ⌥-drag to pan"
-                : "Click the ground or a floor to place  ·  drag to orbit  ·  scroll / pinch to zoom  ·  ⌥-drag to pan")
+            ZStack {
+                // The 3D world stays loaded underneath, so switching back is instant
+                World3DContainer(model: world, hint: request.mode == .add
+                    ? (addTool ? "Click to add a spawn  ·  click a ring to select it" : "Click to move the selected spawn") + "  ·  drag to orbit  ·  scroll to zoom  ·  ⌥-drag to pan"
+                    : "Click the ground or a floor to place  ·  drag to orbit  ·  scroll / pinch to zoom  ·  ⌥-drag to pan")
+                if view2D { map2D }
+            }
             controls
         }
         .frame(minWidth: 1040, idealWidth: 1280, minHeight: 680, idealHeight: 820)
@@ -65,6 +71,33 @@ struct PlacementView: View {
             world.onGround = { x, y, z in groundClicked(x, y, z) }
             world.onMarker = { id in world.selected = id }
         }
+    }
+
+    /// The zone map: drag a marker to move it, click empty ground to add (add mode) or move the selection.
+    /// Height is taken from the terrain at the new spot.
+    private var map2D: some View {
+        VStack(spacing: 0) {
+            SpawnMapView(map: request.map,
+                         markers: world.markers.enumerated().map { i, m in
+                             .init(id: m.id, x: m.x, y: m.y, label: request.mode == .add ? "\(i + 1)" : request.title) },
+                         selection: Binding(get: { world.selected }, set: { world.selected = $0 }),
+                         onMove: { id, x, y in
+                             guard let i = world.markers.firstIndex(where: { $0.id == id }) else { return }
+                             world.markers[i].x = x; world.markers[i].y = y
+                             world.markers[i].z = PathCanvas.snappedZ(app: app, map: request.map, x: x, y: y, near: world.markers[i].z)
+                         },
+                         onEmptyClick: { x, y in
+                             let near = selectedIndex.map { world.markers[$0].z } ?? request.z
+                             groundClicked(x, y, PathCanvas.snappedZ(app: app, map: request.map, x: x, y: y, near: near))
+                         },
+                         home: (request.x, request.y))
+            Text(request.mode == .add
+                 ? (addTool ? "Click the map to add a spawn  ·  drag a marker to move it  ·  scroll / pinch to zoom" : "Click the map to move the selected spawn  ·  drag a marker to move it")
+                 : "Drag the marker or click the map to place  ·  height follows the terrain  ·  use 3D for buildings, caves and bridges")
+                .font(.caption).foregroundStyle(Wow.muted).padding(6)
+        }
+        .padding(8)
+        .background(WowBackground())
     }
 
     private func groundClicked(_ x: Double, _ y: Double, _ z: Double) {
@@ -87,7 +120,13 @@ struct PlacementView: View {
                 Text(app.dbcName(.map, request.map) ?? "Map \(request.map)").font(.caption).foregroundStyle(Wow.muted)
             }
             Spacer()
-            World3DLayerControls(model: world)
+            Picker("", selection: $view2D) {
+                Label("3D", systemImage: "cube").tag(false)
+                Label("2D Map", systemImage: "map").tag(true)
+            }
+            .pickerStyle(.segmented).labelsHidden().fixedSize()
+            .help("Place in the 3D world, or on the flat zone map")
+            if !view2D { World3DLayerControls(model: world) }
         }
         .padding(12)
     }
@@ -136,13 +175,13 @@ struct PlacementView: View {
                         Slider(value: Binding(get: { Self.degrees(world.markers[i].o) }, set: { world.markers[i].o = $0 * .pi / 180 }), in: 0...359.9)
                             .frame(width: 150)
                         Button { turn(i, -5) } label: { Image(systemName: "arrow.clockwise") }.keyboardShortcut("e", modifiers: [])
-                        Button("Face Camera") {
+                        if !view2D { Button("Face Camera") {
                             if let c = world.cameraWorld?() {
                                 var a = atan2(c.y - world.markers[i].y, c.x - world.markers[i].x)
                                 if a < 0 { a += 2 * .pi }
                                 world.markers[i].o = a
                             }
-                        }
+                        } }
                     }
                     .controlSize(.small).fixedSize()
                 }

@@ -24,7 +24,6 @@
 		4440B1905854FAC048F4275D /* M2Model.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0B73C05FE6A3C3F920D3872 /* M2Model.swift */; };
 		475EB3E83BAA714381001D7C /* SmartGenerated.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9342C8135BB1D1EDDAC5B1A6 /* SmartGenerated.swift */; };
 		476FAF2E32F6D1E925BB8BC0 /* ConnectView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 532D3A4F655776786E8D1D81 /* ConnectView.swift */; };
-		4ADD35EE1C70908D95B7BFAD /* WorldRenderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 914E7FE5D11BE492DE6209E5 /* WorldRenderView.swift */; };
 		4B072924D9E2080BEA0C9638 /* StockDiffTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00E91F2CC5CB9A246BE2E77C /* StockDiffTab.swift */; };
 		539E35D4C2A1B35F26DAA463 /* MPQArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBFEA5DB364099AAB145CADA /* MPQArchive.swift */; };
 		57533892A6B07C98FB5040F2 /* WowTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 762EAC678315C6642D407595 /* WowTheme.swift */; };
@@ -108,7 +107,6 @@
 		894CEC6DB01EB1589FF6DE70 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		8A55608A000D4C10ED68E461 /* ZoneIndex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZoneIndex.swift; sourceTree = "<group>"; };
 		8B69575E54D6C11403A60500 /* RelatedGridView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelatedGridView.swift; sourceTree = "<group>"; };
-		914E7FE5D11BE492DE6209E5 /* WorldRenderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldRenderView.swift; sourceTree = "<group>"; };
 		9342C8135BB1D1EDDAC5B1A6 /* SmartGenerated.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartGenerated.swift; sourceTree = "<group>"; };
 		94C2B713AECBD7D141FDE981 /* WorldScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldScene.swift; sourceTree = "<group>"; };
 		95D4984060B6A79BF6A2963D /* World3DView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = World3DView.swift; sourceTree = "<group>"; };
@@ -294,7 +292,6 @@
 				1E3E3CDB37EF096A03DE7A42 /* TeleportButton.swift */,
 				894CEC6DB01EB1589FF6DE70 /* Theme.swift */,
 				95D4984060B6A79BF6A2963D /* World3DView.swift */,
-				914E7FE5D11BE492DE6209E5 /* WorldRenderView.swift */,
 				762EAC678315C6642D407595 /* WowTheme.swift */,
 			);
 			path = Components;
@@ -430,7 +427,6 @@
 				08770D7D283FD5F3C0AB8302 /* World3DView.swift in Sources */,
 				B3E19ADF2CD04FFE53CC5737 /* WorldDatabase.swift in Sources */,
 				13DA036519832D4024A61947 /* WorldMapData.swift in Sources */,
-				4ADD35EE1C70908D95B7BFAD /* WorldRenderView.swift in Sources */,
 				D1C2C4DD8C29469FBEC6A630 /* WorldScene.swift in Sources */,
 				57533892A6B07C98FB5040F2 /* WowTheme.swift in Sources */,
 				D804D5D4ADE52A996B65EA6B /* ZoneIndex.swift in Sources */,

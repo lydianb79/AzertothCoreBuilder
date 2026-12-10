@@ -199,6 +199,10 @@ struct SpawnMapView: View {
     let markers: [Marker]
     @Binding var selection: UUID?
     let onMove: (UUID, Double, Double) -> Void
+    /// A click on the map away from any marker (world X, Y)
+    var onEmptyClick: ((Double, Double) -> Void)? = nil
+    /// Where to look when there are no markers yet
+    var home: (x: Double, y: Double)? = nil
 
     @State private var viewport: MapViewport?
     @State private var dragging: UUID?
@@ -246,6 +250,7 @@ struct SpawnMapView: View {
         if let s = markers.first(where: { $0.id == selection }) {
             return MapViewport(centerX: s.x, centerY: s.y, span: 160)
         }
+        if markers.isEmpty, let home { return MapViewport(centerX: home.x, centerY: home.y, span: 160) }
         return MapViewport.fit(markers.map { ($0.x, $0.y) }, minSpan: 160)
     }
 
@@ -270,7 +275,8 @@ struct SpawnMapView: View {
             }
             .onEnded { v in
                 if dragging == nil, hypot(v.translation.width, v.translation.height) < 3 {
-                    selection = nearest(v.location, size, vp) ?? selection
+                    if let hit = nearest(v.location, size, vp) { selection = hit }
+                    else if let onEmptyClick { let w = vp.toWorld(v.location, in: size); onEmptyClick(w.x, w.y) }
                 }
                 dragging = nil
                 panStart = nil
