@@ -13,6 +13,8 @@ struct MainView: View {
                 Section {
                     ForEach(EntityKind.allCases) { row(.entity($0)) }
                     row(.itemSets)
+                    row(.mounts)
+                    row(.achievements)
                 } header: { sectionHeader("Content") }
                 Section {
                     row(.spells)
@@ -23,8 +25,17 @@ struct MainView: View {
                 Section {
                     row(.teleports)
                     row(.paths)
+                    row(.areaTriggers)
+                    row(.instances)
+                    row(.events)
                 } header: { sectionHeader("World") }
                 Section {
+                    row(.liveServer)
+                    row(.characters)
+                } header: { sectionHeader("Server") }
+                Section {
+                    row(.textSearch)
+                    row(.project)
                     row(.console)
                     row(.server)
                     row(.changes)
@@ -108,6 +119,15 @@ struct MainView: View {
         case .clientPatch: ClientPatchView()
         case .races: RacesClassesView()
         case .itemSets: ItemSetsView()
+        case .textSearch: TextSearchView()
+        case .liveServer: LiveServerView()
+        case .characters: CharactersView()
+        case .events: EventsView()
+        case .areaTriggers: AreaTriggersView()
+        case .instances: InstancesView()
+        case .mounts: MountsView()
+        case .achievements: AchievementsView()
+        case .project: ProjectView()
         }
     }
 }

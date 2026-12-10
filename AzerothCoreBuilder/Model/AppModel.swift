@@ -20,6 +20,15 @@ enum SidebarItem: Hashable, Identifiable {
     case clientPatch
     case races
     case itemSets
+    case textSearch
+    case liveServer
+    case characters
+    case events
+    case areaTriggers
+    case instances
+    case mounts
+    case achievements
+    case project
     var id: Self { self }
 
     var title: String {
@@ -42,6 +51,15 @@ enum SidebarItem: Hashable, Identifiable {
         case .clientPatch: return "Client Patch"
         case .races: return "Races & Classes"
         case .itemSets: return "Item Sets"
+        case .textSearch: return "Text Search"
+        case .liveServer: return "Live Server"
+        case .characters: return "Characters"
+        case .events: return "Events & Holidays"
+        case .areaTriggers: return "Area Triggers"
+        case .instances: return "Dungeons & Raids"
+        case .mounts: return "Mounts & Pets"
+        case .achievements: return "Achievements"
+        case .project: return "Project"
         }
     }
     var icon: String {
@@ -64,6 +82,15 @@ enum SidebarItem: Hashable, Identifiable {
         case .clientPatch: return "paintbrush.pointed.fill"
         case .races: return "person.3.fill"
         case .itemSets: return "square.stack.3d.up.fill"
+        case .textSearch: return "text.magnifyingglass"
+        case .liveServer: return "dot.radiowaves.left.and.right"
+        case .characters: return "person.crop.circle.fill"
+        case .events: return "calendar"
+        case .areaTriggers: return "circle.dashed.inset.filled"
+        case .instances: return "building.columns.fill"
+        case .mounts: return "hare.fill"
+        case .achievements: return "trophy.fill"
+        case .project: return "folder.fill.badge.gearshape"
         }
     }
     var tint: Color {
@@ -86,6 +113,15 @@ enum SidebarItem: Hashable, Identifiable {
         case .clientPatch: return .pink
         case .races: return .indigo
         case .itemSets: return .purple
+        case .textSearch: return .gray
+        case .liveServer: return .green
+        case .characters: return .blue
+        case .events: return .orange
+        case .areaTriggers: return .cyan
+        case .instances: return .red
+        case .mounts: return .brown
+        case .achievements: return .yellow
+        case .project: return .teal
         }
     }
 }
@@ -184,6 +220,8 @@ final class AppModel {
     var spellFocus: Int64?
     /// Custom spell to open on the Spells page
     var customSpellFocus: Int?
+    /// Character to open on the Characters page
+    var characterFocus: String?
     /// Server-extracted .map files: ground heights.
     var mapsFolderPath: String?
     private(set) var terrain: TerrainStore?
