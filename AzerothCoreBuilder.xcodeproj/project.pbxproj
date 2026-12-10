@@ -37,6 +37,7 @@
 		5FD995D9D58C7C487FF2CF00 /* ModuleExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0106604225501AE130617755 /* ModuleExporter.swift */; };
 		64FAC58FA08771C175CE6C3D /* QuickSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43C07559A8C047BF13B08FA8 /* QuickSearch.swift */; };
 		6A715171E3F21972B7B19292 /* KeyedTablesEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4323428C55BC5BEA20952A45 /* KeyedTablesEditor.swift */; };
+		73BAB28CA4BC869BD4395DD2 /* AbilitiesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99F68AF5F840A105C465D6D6 /* AbilitiesView.swift */; };
 		776E84E6AE0DCF787003B889 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 894CEC6DB01EB1589FF6DE70 /* Theme.swift */; };
 		77EA33482790F70EA2D9DF2F /* ModelPreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3076FAEB62A9A3A87F23FCA2 /* ModelPreviewView.swift */; };
 		81747C14A2E4927B1906091C /* MySQLConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D36585B394DD9F208D7F467 /* MySQLConnection.swift */; };
@@ -64,9 +65,11 @@
 		B003BA830A68909AA0B0E564 /* ToolViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D82307155E3B3A8CF51A6AB /* ToolViews.swift */; };
 		B05B53F0286C6DFD72E57F8C /* StockReference.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4599EA3C4B54502EFC12528F /* StockReference.swift */; };
 		B3E19ADF2CD04FFE53CC5737 /* WorldDatabase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98A1110CEEA4BA27E70068BF /* WorldDatabase.swift */; };
+		B523349D9D577F819F2674D6 /* CompareView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90F0DAE1530F095422E36E59 /* CompareView.swift */; };
 		B9F7C8740A2C93F6B6B7DC27 /* TalentsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70BE99719AFD16A6F9EF9060 /* TalentsView.swift */; };
 		BA50533C7E0C415C850A937A /* AzerothCoreBuilderApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3C0F49F3BA09E8A4E8E1066 /* AzerothCoreBuilderApp.swift */; };
 		BB19C0A3773DE2CF9D515D67 /* SpellsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 745D4369D8589987258A14FD /* SpellsView.swift */; };
+		BCDEA6E1556DE63576348791 /* VendorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62B1752E9D14666DCD79C601 /* VendorView.swift */; };
 		BD7C5C80BEF2BCA5A4CEC841 /* PathsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4678976E035856510D88C96 /* PathsView.swift */; };
 		BE1320102B45F27EE73C5C46 /* WMOModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A6AEE674D3D11CD736CDDF5 /* WMOModel.swift */; };
 		BFE59887A07D5EC1701F4183 /* Services.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21D3FB66DCF6E3558F5E4FEF /* Services.swift */; };
@@ -117,6 +120,7 @@
 		4C9520AA9554686DC9906CED /* M2Animation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = M2Animation.swift; sourceTree = "<group>"; };
 		532D3A4F655776786E8D1D81 /* ConnectView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectView.swift; sourceTree = "<group>"; };
 		5993E17F027D9526255E22CD /* DisplayPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayPicker.swift; sourceTree = "<group>"; };
+		62B1752E9D14666DCD79C601 /* VendorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VendorView.swift; sourceTree = "<group>"; };
 		691312E2DE227774E9CE7A16 /* Wizards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Wizards.swift; sourceTree = "<group>"; };
 		6CC1128AEC55CF42CEF7EBA2 /* FieldEditors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldEditors.swift; sourceTree = "<group>"; };
 		6D82307155E3B3A8CF51A6AB /* ToolViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolViews.swift; sourceTree = "<group>"; };
@@ -131,11 +135,13 @@
 		894CEC6DB01EB1589FF6DE70 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		8A55608A000D4C10ED68E461 /* ZoneIndex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZoneIndex.swift; sourceTree = "<group>"; };
 		8B69575E54D6C11403A60500 /* RelatedGridView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelatedGridView.swift; sourceTree = "<group>"; };
+		90F0DAE1530F095422E36E59 /* CompareView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompareView.swift; sourceTree = "<group>"; };
 		9342C8135BB1D1EDDAC5B1A6 /* SmartGenerated.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartGenerated.swift; sourceTree = "<group>"; };
 		94C2B713AECBD7D141FDE981 /* WorldScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldScene.swift; sourceTree = "<group>"; };
 		95D4984060B6A79BF6A2963D /* World3DView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = World3DView.swift; sourceTree = "<group>"; };
 		980CF2BD7E7A410F14C6934D /* SmartScriptModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartScriptModel.swift; sourceTree = "<group>"; };
 		98A1110CEEA4BA27E70068BF /* WorldDatabase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldDatabase.swift; sourceTree = "<group>"; };
+		99F68AF5F840A105C465D6D6 /* AbilitiesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AbilitiesView.swift; sourceTree = "<group>"; };
 		9A6AEE674D3D11CD736CDDF5 /* WMOModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WMOModel.swift; sourceTree = "<group>"; };
 		9E56AD339A215EB128A9BACE /* TranslationsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslationsView.swift; sourceTree = "<group>"; };
 		9F11E15BFB9BA377D15B9E45 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
@@ -236,6 +242,8 @@
 		99F7E09229313F6EFDB490D8 /* Editors */ = {
 			isa = PBXGroup;
 			children = (
+				99F68AF5F840A105C465D6D6 /* AbilitiesView.swift */,
+				90F0DAE1530F095422E36E59 /* CompareView.swift */,
 				AFB14EF2038996570EBCBFF6 /* GossipView.swift */,
 				1A6B2130FB056DD8177D9DD7 /* ItemSourcesView.swift */,
 				A810D1A0C43667953BE62988 /* PlacementView.swift */,
@@ -249,6 +257,7 @@
 				00E91F2CC5CB9A246BE2E77C /* StockDiffTab.swift */,
 				B6EF2D18750193CA432B2765 /* TrainerView.swift */,
 				9E56AD339A215EB128A9BACE /* TranslationsView.swift */,
+				62B1752E9D14666DCD79C601 /* VendorView.swift */,
 				DA1FF868EDC10082879BAE06 /* WaypointEditorView.swift */,
 			);
 			path = Editors;
@@ -413,11 +422,13 @@
 			buildActionMask = 2147483647;
 			files = (
 				A298534B2283E09D8B60E870 /* ADTFile.swift in Sources */,
+				73BAB28CA4BC869BD4395DD2 /* AbilitiesView.swift in Sources */,
 				368052D96C7BE6883C1A6A7C /* AppModel.swift in Sources */,
 				BA50533C7E0C415C850A937A /* AzerothCoreBuilderApp.swift in Sources */,
 				3E28570F76984F73DE6BEBF4 /* BackupManager.swift in Sources */,
 				10C86D55EA67CC24122C4E67 /* BackupView.swift in Sources */,
 				3FE47DC6C00EF4D41E27B9B5 /* BulkEditSheet.swift in Sources */,
+				B523349D9D577F819F2674D6 /* CompareView.swift in Sources */,
 				AD11828780AC9C1FBDD8F309 /* ConditionMeta.swift in Sources */,
 				FE98956108FF847834702CCF /* ConditionsView.swift in Sources */,
 				476FAF2E32F6D1E925BB8BC0 /* ConnectView.swift in Sources */,
@@ -480,6 +491,7 @@
 				B003BA830A68909AA0B0E564 /* ToolViews.swift in Sources */,
 				C701C019B545D61661609B26 /* TrainerView.swift in Sources */,
 				8A9C69CA8E8AF81ECB15E288 /* TranslationsView.swift in Sources */,
+				BCDEA6E1556DE63576348791 /* VendorView.swift in Sources */,
 				BE1320102B45F27EE73C5C46 /* WMOModel.swift in Sources */,
 				EBCA4DD8399F1DDDE0A66F88 /* WaypointEditorView.swift in Sources */,
 				EA1EE17F1F8F6B29E90FD569 /* WaypointModel.swift in Sources */,

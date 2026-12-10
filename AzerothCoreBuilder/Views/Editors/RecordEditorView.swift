@@ -12,6 +12,7 @@ enum EditorTab: Hashable {
     case conditions
     case translations
     case questMap
+    case abilities
     case related(String)
     case spawns
     case sql
@@ -29,6 +30,8 @@ struct RecordEditorView: View {
     @State private var confirmDelete = false
     @State private var spawnCount: Int64 = 0
     @State private var editingID = false
+    @State private var comparePick = false
+    @State private var compareWith: Int64?
 
     var body: some View {
         Group {
@@ -58,6 +61,14 @@ struct RecordEditorView: View {
             }
         }
         .toolbar { toolbar }
+        .sheet(isPresented: $comparePick) {
+            EntityPickerSheet(kind: model.def.kind) { id in
+                if id > 0 { DispatchQueue.main.async { compareWith = id } }
+            }
+        }
+        .sheet(item: Binding(get: { compareWith.map(CompareTarget.init) }, set: { compareWith = $0?.id })) { t in
+            CompareSheet(model: model, otherID: t.id)
+        }
         .sheet(isPresented: $showSQLPreview) {
             SQLPreviewSheet(title: "Pending changes", sql: model.pendingStatements().joined(separator: "\n\n"),
                             applyTitle: "Save to Database") {
@@ -92,6 +103,7 @@ struct RecordEditorView: View {
         case .conditions: return !model.isNew
         case .translations: return !model.isNew
         case .questMap: return model.def.kind == .quest && !model.isNew
+        case .abilities: return model.def.kind == .creature
         case .script: return model.smart != nil
         case .gossip: return model.gossip != nil
         case .trainer: return model.trainer != nil
@@ -167,6 +179,9 @@ struct RecordEditorView: View {
     private var tabBar: some View {
         FlowLayout(spacing: 4, lineSpacing: 4) {
                 tabButton(.properties, "Properties", "slider.horizontal.3", count: nil, dirty: !model.changedColumns.isEmpty)
+                if model.def.kind == .creature {
+                    tabButton(.abilities, "Abilities", "bolt.fill", count: nil, dirty: false)
+                }
                 if let smart = model.smart {
                     tabButton(.script, "SmartAI", "brain.head.profile", count: smart.rows.count, dirty: smart.isDirty)
                 }
@@ -245,9 +260,15 @@ struct RecordEditorView: View {
             TranslationsView(model: model)
         case .questMap:
             QuestMapView(model: model)
+        case .abilities:
+            AbilitiesView(model: model)
         case .related(let id):
             if let spec = model.def.related.first(where: { $0.id == id }) {
-                RelatedGridView(model: model, spec: spec)
+                if spec.table == "npc_vendor" && model.def.kind == .creature {
+                    VendorView(model: model, spec: spec)
+                } else {
+                    RelatedGridView(model: model, spec: spec)
+                }
             }
         case .spawns:
             SpawnsView(def: model.def, entry: model.recordID, entryName: model.displayName, isSaved: !model.isNew)
@@ -290,6 +311,7 @@ struct RecordEditorView: View {
                 Button("Preview SQL…") { showSQLPreview = true }.disabled(!model.isDirty)
                 Divider()
                 Button("Duplicate…") { duplicate() }.disabled(model.isNew)
+                Button("Compare with…") { comparePick = true }
                 Button("Copy Export SQL") { copy(model.exportStatements().joined(separator: "\n")) }
                 Button("Copy GM Command: \(gmCommand)") { copy(gmCommand) }
                 if !model.isNew {
@@ -307,6 +329,8 @@ struct RecordEditorView: View {
             .help("Show or hide the preview (shown on the Properties, table and Stock Diff tabs)")
         }
     }
+
+    private struct CompareTarget: Identifiable { let id: Int64 }
 
     private var gmCommand: String {
         switch model.def.kind {

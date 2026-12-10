@@ -122,7 +122,10 @@ struct LootSimulatorSheet: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     let title: String
-    let rows: [LootRow]
+    @State var rows: [LootRow]
+    /// Changes a row's Chance in the table being edited: (column "Item" or "Reference", its value, new chance)
+    var onSetChance: ((String, Int64, Double) -> Void)? = nil
+    @State private var targets: [Int64: String] = [:]
     @State private var references: [Int64: [LootRow]] = [:]
     @State private var loaded = false
     @State private var kills = 1000
@@ -174,7 +177,7 @@ struct LootSimulatorSheet: View {
                         }
                         Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 6) {
                             GridRow {
-                                Text("Item"); Text("Drops in"); Text(""); Text("Avg. count"); Text("Comes from")
+                                Text("Item"); Text("Drops in"); Text(""); Text("Avg. count"); Text("Comes from"); Text("Want")
                             }
                             .font(.caption.weight(.semibold)).foregroundStyle(Wow.muted)
                             ForEach(o.results) { r in
@@ -185,6 +188,7 @@ struct LootSimulatorSheet: View {
                                     ProgressView(value: min(1, p / 100)).frame(width: 120).tint(Wow.goldSoft)
                                     Text(String(format: "%.1f", Double(r.total) / Double(max(r.kills, 1)))).monospacedDigit()
                                     Text(r.via.sorted().joined(separator: ", ")).font(.caption).foregroundStyle(Wow.muted)
+                                    targetCell(r, observed: p)
                                 }
                             }
                         }
@@ -210,6 +214,50 @@ struct LootSimulatorSheet: View {
         .onChange(of: kills) { run() }
         .onChange(of: includeQuest) { run() }
         .onChange(of: mode) { run() }
+    }
+
+    /// Type a wanted drop rate; get the Chance to set (scaled from the simulated rate) and apply it.
+    @ViewBuilder
+    private func targetCell(_ r: LootSimulation.Result, observed: Double) -> some View {
+        HStack(spacing: 4) {
+            TextField("%", text: Binding(get: { targets[r.item] ?? "" }, set: { targets[r.item] = $0 }))
+                .textFieldStyle(.roundedBorder).frame(width: 52)
+            if let want = Double((targets[r.item] ?? "").replacingOccurrences(of: ",", with: ".")), want > 0, let s = suggestion(r, want: want, observed: observed) {
+                Text("→ \(s.label)").font(.caption).foregroundStyle(Wow.goldSoft).lineLimit(1)
+                    .help(s.help)
+                if let apply = onSetChance {
+                    Button("Apply") {
+                        apply(s.column, s.key, s.chance)
+                        if let i = rows.firstIndex(where: { (s.column == "Item" ? $0.item : abs($0.reference)) == s.key && (s.column == "Item") == ($0.reference == 0) }) {
+                            rows[i].chance = s.chance
+                        }
+                        targets[r.item] = nil
+                        run()
+                    }
+                    .buttonStyle(WowSecondaryButtonStyle()).controlSize(.mini)
+                }
+            }
+        }
+    }
+
+    private struct Suggestion { var column: String; var key: Int64; var chance: Double; var label: String; var help: String }
+
+    private func suggestion(_ r: LootSimulation.Result, want: Double, observed: Double) -> Suggestion? {
+        func round(_ v: Double) -> Double { min(100, (v * 100).rounded() / 100) }
+        if let own = rows.first(where: { $0.item == r.item && $0.reference == 0 }) {
+            let base = own.chance
+            let new = base > 0 && observed > 0 ? round(base * want / observed) : round(want)
+            let note = own.group > 0 && base == 0 ? " It's an equal-chance row in group \(own.group); this makes it an explicit chance." : ""
+            return Suggestion(column: "Item", key: r.item, chance: new, label: "Chance \(LootSimulation.pct(new))",
+                              help: "Set this row's Chance from \(LootSimulation.pct(base)) to \(LootSimulation.pct(new)).\(note) Roll again to check.")
+        }
+        // Comes from a shared loot table: scale the reference row of this table
+        guard let via = r.via.first(where: { $0.hasPrefix("shared loot ") }), let ref = Int64(via.dropFirst("shared loot ".count)),
+              let refRow = rows.first(where: { abs($0.reference) == ref }) else { return nil }
+        let base = refRow.chance > 0 ? refRow.chance : 100
+        let new = round(base * want / max(observed, 0.0001))
+        return Suggestion(column: "Reference", key: ref, chance: new, label: "shared loot \(ref) at \(LootSimulation.pct(new))",
+                          help: "The item comes from shared loot table \(ref). Changing the reference row's Chance from \(LootSimulation.pct(base)) to \(LootSimulation.pct(new)) changes every item of that table for this creature." + (new >= 100 ? " Even 100 % may not be enough — raise MaxCount or the item's chance inside the shared table." : ""))
     }
 
     private func stat(_ k: String, _ v: String) -> some View {

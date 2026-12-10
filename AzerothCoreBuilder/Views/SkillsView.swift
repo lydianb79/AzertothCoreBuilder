@@ -70,6 +70,20 @@ private struct SkillDetailView: View {
     /// Skill needed to learn each recipe: from trainers, else from the recipe item ("Plans: …")
     @State private var learnAt: [Int: Int] = [:]
     @State private var recipeItems: [Int: Int64] = [:]
+    /// Trainers of this profession (trainer table) and the one being edited
+    @State private var trainerIDs: [(id: Int64, name: String)] = []
+    @State private var editTrainer: Int64 = 0
+    @State private var trainerModel: KeyedTablesModel?
+    @State private var createFor: Int?
+
+    static let trainerSpec = KeyedTableSpec(table: "trainer_spell", key: "TrainerId", title: "Trainer recipes",
+                                            help: "What the trainer teaches", reload: "reload trainer")
+
+    /// Recipe item subclass and name prefix per profession
+    static let recipeKind: [Int: (subclass: Int64, prefix: String)] = [
+        165: (1, "Pattern: "), 197: (2, "Pattern: "), 202: (3, "Schematic: "), 164: (4, "Plans: "), 185: (5, "Recipe: "),
+        171: (6, "Recipe: "), 129: (7, "Manual: "), 333: (8, "Formula: "), 356: (9, "Recipe: "), 755: (10, "Design: "), 773: (11, "Technique: "),
+    ]
 
     private var skill: SpellBook.Skill { book.skills[skillID]! }
     private var isProfession: Bool { [9, 11].contains(SkillsBrowser.group(skill)) }
@@ -123,6 +137,7 @@ private struct SkillDetailView: View {
                     }
                 }
                 if let server { KeyedTablesEditor(model: server) }
+                if isProfession && !trainerIDs.isEmpty { trainerBar }
                 recipes
             }
             .padding(18)
@@ -145,6 +160,138 @@ private struct SkillDetailView: View {
                 if let sp = row[0].int { levels[Int(sp)] = Int(row[1].int ?? 0) }
             }
             learnAt = levels; recipeItems = items
+            let t = try? await db.query("""
+                SELECT t.`Id`, COALESCE(MIN(c.`name`), '') FROM `trainer` t LEFT JOIN `creature_default_trainer` d ON d.`TrainerId` = t.`Id`
+                LEFT JOIN `creature_template` c ON c.`entry` = d.`CreatureId` WHERE t.`Type` = 2 AND t.`Requirement` = \(skillID) GROUP BY t.`Id` ORDER BY t.`Id`
+                """)
+            trainerIDs = (t?.rows ?? []).map { ($0[0].int ?? 0, $0[1].string) }
+        }
+        .onChange(of: editTrainer) {
+            Task {
+                guard editTrainer > 0, let db = app.db else { trainerModel = nil; return }
+                let m = KeyedTablesModel(specs: [Self.trainerSpec], key: editTrainer, label: "trainer \(editTrainer) (\(skill.name))")
+                await m.load(db)
+                trainerModel = m
+            }
+        }
+        .confirmationDialog("Create a recipe item?", isPresented: Binding(get: { createFor != nil }, set: { if !$0 { createFor = nil } }), presenting: createFor) { spell in
+            Button("Create “\(recipeName(spell))”") { Task { await createRecipeItem(spell) } }
+            Button("Cancel", role: .cancel) {}
+        } message: { spell in
+            Text("A new item that teaches \(book.spell(spell)?.name ?? "this recipe"), copied from a stock \(skill.name.lowercased()) recipe (look, price, binding). You can edit it afterwards.")
+        }
+    }
+
+    // MARK: Trainer editing
+
+    private var trainerBar: some View {
+        HStack(spacing: 10) {
+            Text("EDIT A TRAINER").font(Wow.font(11)).tracking(1.2).foregroundStyle(Wow.goldDim)
+            Picker("", selection: $editTrainer) {
+                Text("None — just browse").tag(Int64(0))
+                ForEach(trainerIDs, id: \.id) { t in Text("Trainer \(t.id)\(t.name.isEmpty ? "" : " · \(t.name)")").tag(t.id) }
+            }
+            .labelsHidden().fixedSize()
+            .help("Shared trainer lists (trainer table): every NPC using this trainer teaches what you switch on here")
+            if let tm = trainerModel {
+                let n = tm.tables["trainer_spell"]?.rows.count ?? 0
+                Text("teaches \(n)").font(.caption).foregroundStyle(Wow.muted)
+                Spacer()
+                if tm.isDirty {
+                    Badge(text: "UNSAVED", color: .orange)
+                    Button("Revert") { tm.revert() }.buttonStyle(WowSecondaryButtonStyle())
+                    Button("Save Trainer") { Task { await tm.save(app: app); await reloadLearnLevels() } }.buttonStyle(WowButtonStyle()).disabled(tm.saving)
+                }
+            } else {
+                Spacer()
+            }
+        }
+        .controlSize(.small)
+        .padding(10)
+        .background(RoundedRectangle(cornerRadius: 6).fill(.black.opacity(0.25)))
+    }
+
+    private func trainerRow(_ spell: Int) -> RelatedRow? {
+        guard let t = trainerModel?.tables["trainer_spell"] else { return nil }
+        let c = t.schema.resolve("SpellId") ?? "SpellId"
+        return t.rows.first { $0.values[c]?.int == Int64(spell) }
+    }
+
+    @ViewBuilder
+    private func trainerControls(_ a: SpellBook.SkillAbility) -> some View {
+        if let tm = trainerModel, let t = tm.tables["trainer_spell"] {
+            let row = trainerRow(a.spell)
+            HStack(spacing: 6) {
+                Toggle("Teaches", isOn: Binding(get: { row != nil }, set: { on in
+                    if on {
+                        tm.addRow(Self.trainerSpec)
+                        guard let new = tm.tables["trainer_spell"]?.rows.last else { return }
+                        let spec = Self.trainerSpec
+                        tm.binding(spec, new.id, t.schema.resolve("SpellId") ?? "SpellId").wrappedValue = .integer(Int64(a.spell))
+                        tm.binding(spec, new.id, t.schema.resolve("ReqSkillLine") ?? "ReqSkillLine").wrappedValue = .integer(Int64(skillID))
+                        let lv = learnLevel(a) ?? max(1, a.trivialLow - 15)
+                        tm.binding(spec, new.id, t.schema.resolve("ReqSkillRank") ?? "ReqSkillRank").wrappedValue = .integer(Int64(lv))
+                        tm.binding(spec, new.id, t.schema.resolve("MoneyCost") ?? "MoneyCost").wrappedValue = .integer(Int64(max(10, lv * lv)))
+                    } else if let row {
+                        tm.remove(Self.trainerSpec, row.id)
+                    }
+                }))
+                .toggleStyle(.checkbox)
+                if let row {
+                    FieldControl(spec: FieldSpec("MoneyCost", "Price", .money), column: t.schema.column("MoneyCost"),
+                                 value: tm.binding(Self.trainerSpec, row.id, t.schema.resolve("MoneyCost") ?? "MoneyCost"), compact: true)
+                        .frame(width: 150)
+                    Text("at").font(.caption).foregroundStyle(Wow.muted)
+                    IntegerField(value: tm.binding(Self.trainerSpec, row.id, t.schema.resolve("ReqSkillRank") ?? "ReqSkillRank"), width: 50)
+                        .help("Skill needed to learn it")
+                }
+            }
+        }
+    }
+
+    private func reloadLearnLevels() async {
+        guard let db = app.db else { return }
+        var levels = learnAt
+        for row in (try? await db.query("SELECT SpellId, MIN(ReqSkillRank) FROM trainer_spell WHERE ReqSkillLine = \(skillID) GROUP BY SpellId"))?.rows ?? [] {
+            if let sp = row[0].int { levels[Int(sp)] = Int(row[1].int ?? 0) }
+        }
+        learnAt = levels
+    }
+
+    // MARK: Recipe items
+
+    private func recipeName(_ spell: Int) -> String {
+        let prefix = Self.recipeKind[skillID]?.prefix ?? "Recipe: "
+        let name = book.spell(spell)?.createdItems.first.flatMap { app.names.item(Int64($0))?.name } ?? book.spell(spell)?.name ?? "Recipe"
+        return prefix + name
+    }
+
+    /// Copies a stock recipe item of this profession and points it at the recipe.
+    private func createRecipeItem(_ spell: Int) async {
+        guard let db = app.db, let kind = Self.recipeKind[skillID], let schema = try? await db.schema("item_template") else { return }
+        do {
+            guard var row = try await db.fetchRows("item_template", where: "`class` = 9 AND `subclass` = \(kind.subclass) AND `spellid_2` > 0", orderBy: "`entry`", limit: 1).first else {
+                app.show(.error, "No stock \(skill.name) recipe item to copy"); return
+            }
+            let id = try await db.nextFreeID(table: "item_template", column: "entry", minimum: Prefs.customStart(.item))
+            func set(_ c: String, _ v: SQLValue) { if let k = schema.resolve(c) { row[k] = v } }
+            set("entry", .integer(id))
+            set("name", .text(recipeName(spell)))
+            set("description", .text(""))
+            set("spellid_2", .integer(Int64(spell)))
+            set("RequiredSkill", .integer(Int64(skillID)))
+            let lv = learnAt[spell] ?? book.abilitiesBySkill[skillID]?.first { $0.spell == spell }.map { max(1, $0.trivialLow - 15) } ?? 1
+            set("RequiredSkillRank", .integer(Int64(lv)))
+            if let made = book.spell(spell)?.createdItems.first, let q = app.names.item(Int64(made))?.quality { set("Quality", .integer(max(1, min(4, q)))) }
+            guard let sql = SQLBuilder.insert("item_template", schema: schema, rows: [row]) else { return }
+            try await db.transaction([sql])
+            app.journal.add(ChangeEntry(title: "Created recipe item \(recipeName(spell)) (\(id))", kind: .item, entityID: id, sql: sql, database: db.worldName))
+            recipeItems[spell] = id
+            learnAt[spell] = lv
+            app.names.invalidate(.item, id)
+            app.show(.success, "Created \(recipeName(spell)) (item \(id))")
+        } catch {
+            app.show(.error, error.localizedDescription)
         }
     }
 
@@ -217,10 +364,15 @@ private struct SkillDetailView: View {
             }
             Spacer(minLength: 0)
             if a.learnOnGetSkill == 2 { Badge(text: "AUTO", color: .green).help("Learned automatically with the skill") }
+            if isProfession { trainerControls(a) }
             if let item = recipeItems[a.spell] {
                 Button { app.open(.item, id: item) } label: { Image(systemName: "scroll.fill").foregroundStyle(Wow.goldSoft) }
                     .buttonStyle(.plain)
                     .help("Also learned from a recipe item (\(app.names.name(.item, item) ?? "item \(item)")) — click to open it")
+            } else if isProfession && Self.recipeKind[skillID] != nil && a.learnOnGetSkill != 2 && !(book.spell(a.spell)?.createdItems.isEmpty ?? true) {
+                Button { createFor = a.spell } label: { Image(systemName: "doc.badge.plus").foregroundStyle(Wow.muted) }
+                    .buttonStyle(.plain)
+                    .help("Create a recipe item (\(recipeName(a.spell))) that teaches this")
             }
             if !isProfession, a.classMask > 0 {
                 Text(TalentClassNames.names(a.classMask)).font(.caption).foregroundStyle(Wow.muted).lineLimit(1)

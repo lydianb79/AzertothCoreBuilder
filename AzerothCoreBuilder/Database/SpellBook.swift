@@ -73,6 +73,14 @@ final class SpellBook: @unchecked Sendable {
     private(set) var talents: [Talent] = []
     private(set) var talentBySpell: [Int: Talent] = [:]
 
+    /// Vendor prices beyond gold (ItemExtendedCost.dbc): honor, arena points, items
+    struct ExtendedCost: Sendable, Identifiable {
+        let id: Int
+        var honor: Int, arena: Int, rating: Int
+        var items: [(item: Int, count: Int)]
+    }
+    private(set) var extendedCosts: [Int: ExtendedCost] = [:]
+
     static func load(chain: MPQChain) -> SpellBook? {
         func open(_ n: String) -> DBCFile? { chain.read("DBFilesClient\\" + n).flatMap { try? DBCFile(data: $0) } }
         guard let f = open("Spell.dbc") else { return nil }
@@ -132,6 +140,14 @@ final class SpellBook: @unchecked Sendable {
                 b.abilities.append(a)
                 b.abilitiesBySkill[a.skill, default: []].append(a)
                 b.skillsBySpell[a.spell, default: []].append(a.skill)
+            }
+        }
+        if let d = open("ItemExtendedCost.dbc") {
+            for r in 0..<d.recordCount {
+                let id = Int(d.uint(r, 0))
+                var items: [(Int, Int)] = []
+                for k in 0..<5 where d.uint(r, 4 + k) > 0 { items.append((Int(d.uint(r, 4 + k)), Int(d.uint(r, 9 + k)))) }
+                b.extendedCosts[id] = ExtendedCost(id: id, honor: Int(d.uint(r, 1)), arena: Int(d.uint(r, 2)), rating: Int(d.uint(r, 14)), items: items)
             }
         }
         if let d = open("TalentTab.dbc") {

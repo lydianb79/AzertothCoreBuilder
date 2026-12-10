@@ -470,6 +470,7 @@ struct ItemInfo: Sendable {
     var itemLevel: Int64 = 0, requiredLevel: Int64 = 0, bonding: Int64 = 0
     var armor: Int64 = 0, dmgMin: Double = 0, dmgMax: Double = 0, delay: Int64 = 0
     var durability: Int64 = 0, stackable: Int64 = 1, sellPrice: Int64 = 0, startQuest: Int64 = 0
+    var buyPrice: Int64 = 0, buyCount: Int64 = 1
     var stats: [(type: Int64, value: Int64)] = []
     var spells: [(id: Int64, trigger: Int64)] = []
     var description = ""
@@ -550,6 +551,7 @@ final class NameCache {
                                       "stackable", "SellPrice", "startquest", "description"]
         + (1...10).flatMap { ["stat_type\($0)", "stat_value\($0)"] }
         + (1...5).flatMap { ["spellid_\($0)", "spelltrigger_\($0)"] }
+        + ["BuyPrice", "BuyCount"]
 
     private func flushItems(_ ids: Set<Int64>, _ database: WorldDatabase) async {
         let list = ids.map(String.init).joined(separator: ",")
@@ -573,6 +575,7 @@ final class NameCache {
                                 stackable: i(15), sellPrice: i(16), startQuest: i(17), description: row[18].string)
             for k in 0..<10 where i(19 + k * 2) != 0 && i(20 + k * 2) != 0 { info.stats.append((i(19 + k * 2), i(20 + k * 2))) }
             for k in 0..<5 where i(39 + k * 2) > 0 { info.spells.append((i(39 + k * 2), i(40 + k * 2))) }
+            info.buyPrice = i(49); info.buyCount = max(1, i(50))
             items[id] = info
             names[.item, default: [:]][id] = info.name
             found.insert(id)

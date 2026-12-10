@@ -31,7 +31,17 @@ struct RelatedGridView: View {
             }
             .sheet(isPresented: $simulate) {
                 LootSimulatorSheet(title: "\(spec.title) of \(model.displayName) · \(spec.table)",
-                                   rows: (model.related[spec.id]?.rows ?? []).map { LootRow($0.values) })
+                                   rows: (model.related[spec.id]?.rows ?? []).map { LootRow($0.values) },
+                                   onSetChance: { column, key, chance in
+                                       guard let state = model.related[spec.id] else { return }
+                                       let itemCol = state.schema.resolve("Item") ?? "Item", refCol = state.schema.resolve("Reference") ?? "Reference"
+                                       let chanceCol = state.schema.resolve("Chance") ?? "Chance"
+                                       for r in state.rows {
+                                           let ref = abs(r.values[refCol]?.int ?? 0)
+                                           let match = column == "Item" ? (ref == 0 && r.values[itemCol]?.int == key) : ref == key
+                                           if match { model.relatedBinding(spec, row: r.id, column: chanceCol).wrappedValue = .double(chance) }
+                                       }
+                                   })
             }
             .sheet(isPresented: $showPicker) {
                 if let k = quickAddKind {
