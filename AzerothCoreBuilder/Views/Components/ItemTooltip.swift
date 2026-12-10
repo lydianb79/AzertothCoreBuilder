@@ -113,9 +113,10 @@ struct ItemHoverTooltip: View {
 /// Gold / silver / copper.
 struct SellPrice: View {
     let copper: Int64
+    var label = "Sell Price:"
     var body: some View {
         HStack(spacing: 6) {
-            Text("Sell Price:")
+            Text(label)
             let g = copper / 10000, s = (copper / 100) % 100, c = copper % 100
             if g > 0 { coin(g, Color(red: 1, green: 0.84, blue: 0)) }
             if s > 0 { coin(s, Color(white: 0.8)) }

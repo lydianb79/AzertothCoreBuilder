@@ -150,6 +150,8 @@ final class AppModel {
     // Data
     let journal = ChangeJournal()
     let names = NameCache()
+    /// Creature / quest / game object tooltips
+    let entityInfo = EntityInfoCache()
     var dbc = DBCStore()
     var dbcFolderPath: String?
     /// WoW 3.3.5a client (MPQ archives): minimap tiles, icons and DBC names.
@@ -238,6 +240,7 @@ final class AppModel {
             serverVersion = await conn.serverVersion
             names.database = world
             names.clear()
+            entityInfo.clear()
             state = .connected(serverVersion)
             Task { await stock.refresh() }
         } catch {

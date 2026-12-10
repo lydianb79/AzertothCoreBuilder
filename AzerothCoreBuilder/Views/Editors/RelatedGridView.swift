@@ -5,6 +5,10 @@ struct RelatedGridView: View {
     @Bindable var model: RecordEditorModel
     let spec: RelatedSpec
     @State private var showPicker = false
+    @State private var simulate = false
+
+    /// Loot tables keyed by their own entry (not the reverse "dropped by" view)
+    private var isLootTable: Bool { spec.table.hasSuffix("_loot_template") && spec.foreignKey.caseInsensitiveCompare("Entry") == .orderedSame }
     @State private var hovered: UUID?
 
     var body: some View {
@@ -24,6 +28,10 @@ struct RelatedGridView: View {
                 } else {
                     grid(state)
                 }
+            }
+            .sheet(isPresented: $simulate) {
+                LootSimulatorSheet(title: "\(spec.title) of \(model.displayName) · \(spec.table)",
+                                   rows: (model.related[spec.id]?.rows ?? []).map { LootRow($0.values) })
             }
             .sheet(isPresented: $showPicker) {
                 if let k = quickAddKind {
@@ -81,6 +89,10 @@ struct RelatedGridView: View {
 
     private var addButtons: some View {
         HStack(spacing: 8) {
+            if isLootTable && !(model.related[spec.id]?.rows.isEmpty ?? true) {
+                Button { simulate = true } label: { Label("Simulate…", systemImage: "dice") }
+                    .help("Roll this loot table many times and see the real drop rates, including shared loot tables")
+            }
             if let k = quickAddKind {
                 Button {
                     showPicker = true

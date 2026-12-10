@@ -8,6 +8,7 @@ enum EditorTab: Hashable {
     case trainer
     case stock
     case chain
+    case sources
     case related(String)
     case spawns
     case sql
@@ -84,6 +85,7 @@ struct RecordEditorView: View {
         switch t {
         case .properties, .sql: return true
         case .chain: return model.def.kind == .quest
+        case .sources: return model.def.kind == .item && !model.isNew
         case .script: return model.smart != nil
         case .gossip: return model.gossip != nil
         case .trainer: return model.trainer != nil
@@ -168,6 +170,9 @@ struct RecordEditorView: View {
                 if model.def.kind == .quest {
                     tabButton(.chain, "Quest Chain", "point.3.connected.trianglepath.dotted", count: nil, dirty: false)
                 }
+                if model.def.kind == .item && !model.isNew {
+                    tabButton(.sources, "Sources", "arrow.down.right.and.arrow.up.left", count: nil, dirty: false)
+                }
                 if let t = model.trainer {
                     tabButton(.trainer, "Trainer", "book.closed", count: t.trainerID > 0 ? t.spells.count : nil, dirty: t.isDirty)
                 }
@@ -221,6 +226,8 @@ struct RecordEditorView: View {
             StockDiffTab(model: model)
         case .chain:
             QuestChainView(model: model)
+        case .sources:
+            ItemSourcesView(itemID: model.recordID)
         case .related(let id):
             if let spec = model.def.related.first(where: { $0.id == id }) {
                 RelatedGridView(model: model, spec: spec)

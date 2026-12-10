@@ -30,6 +30,8 @@
 		539E35D4C2A1B35F26DAA463 /* MPQArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBFEA5DB364099AAB145CADA /* MPQArchive.swift */; };
 		57533892A6B07C98FB5040F2 /* WowTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 762EAC678315C6642D407595 /* WowTheme.swift */; };
 		5A784F7111D85F726A222886 /* Definitions.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5C479A237B3015020066FB6 /* Definitions.swift */; };
+		5A8B2E3077EE93C6DECCF381 /* EntityTooltips.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0B4B38D6927297666D7927 /* EntityTooltips.swift */; };
+		5A8DF617581DFDECE728A7B4 /* SpellPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B97FF10D7910132301170376 /* SpellPicker.swift */; };
 		5FD995D9D58C7C487FF2CF00 /* ModuleExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0106604225501AE130617755 /* ModuleExporter.swift */; };
 		64FAC58FA08771C175CE6C3D /* QuickSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43C07559A8C047BF13B08FA8 /* QuickSearch.swift */; };
 		6A715171E3F21972B7B19292 /* KeyedTablesEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4323428C55BC5BEA20952A45 /* KeyedTablesEditor.swift */; };
@@ -51,6 +53,7 @@
 		99C8DC4F66F824F927691433 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F11E15BFB9BA377D15B9E45 /* SettingsView.swift */; };
 		A298534B2283E09D8B60E870 /* ADTFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 038DCA54EC2B352A67CE5B82 /* ADTFile.swift */; };
 		A621443AAC07D5A68E848323 /* GossipView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFB14EF2038996570EBCBFF6 /* GossipView.swift */; };
+		A6B36FB003B382EF003851D0 /* LootSimulator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A3E2855FE3680600C1BA81F /* LootSimulator.swift */; };
 		A99A5BD05929475EC664FCC4 /* HealthCheckView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F6C96468F2ADB5D81DFDE34 /* HealthCheckView.swift */; };
 		ADBB78AC8F85E90C75D34B73 /* StockDiffView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39E015F2041D85961866A2A1 /* StockDiffView.swift */; };
 		AE547409058AAC112C152A90 /* QuestChainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F90D8E17E750E53428868C37 /* QuestChainView.swift */; };
@@ -73,6 +76,7 @@
 		E002F647449CCA006D45C371 /* ListFilters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B119B4522E0096D5914A112 /* ListFilters.swift */; };
 		EA1EE17F1F8F6B29E90FD569 /* WaypointModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7B42F73F58A22013C687A93 /* WaypointModel.swift */; };
 		EBCA4DD8399F1DDDE0A66F88 /* WaypointEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA1FF868EDC10082879BAE06 /* WaypointEditorView.swift */; };
+		EE24E81007110BBD5B5CE6B9 /* ItemSourcesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A6B2130FB056DD8177D9DD7 /* ItemSourcesView.swift */; };
 		EE46811972F756811FD188D7 /* SmartScriptView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F62A0747643B14C02340474 /* SmartScriptView.swift */; };
 		F1E965569E6FD81EF2935200 /* GameEnums.swift in Sources */ = {isa = PBXBuildFile; fileRef = A90E6A2F84BC1FE4F6D6B30B /* GameEnums.swift */; };
 		F20085F1A0C224D272E54D2C /* SmartScriptModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 980CF2BD7E7A410F14C6934D /* SmartScriptModel.swift */; };
@@ -84,11 +88,13 @@
 		0106604225501AE130617755 /* ModuleExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModuleExporter.swift; sourceTree = "<group>"; };
 		038DCA54EC2B352A67CE5B82 /* ADTFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ADTFile.swift; sourceTree = "<group>"; };
 		0769BEF558B51019E0D3478F /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
+		0A3E2855FE3680600C1BA81F /* LootSimulator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LootSimulator.swift; sourceTree = "<group>"; };
 		0CE91A52CD64E6978FD293A8 /* ItemTooltip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemTooltip.swift; sourceTree = "<group>"; };
 		0D36585B394DD9F208D7F467 /* MySQLConnection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MySQLConnection.swift; sourceTree = "<group>"; };
 		15EF027ED5B9533EC6E6DC39 /* PreviewPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewPanel.swift; sourceTree = "<group>"; };
 		175FA76A5DFDEC2B4EBE34F8 /* ModelScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelScene.swift; sourceTree = "<group>"; };
 		1936B4EAAD761791F8BD0E3C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		1A6B2130FB056DD8177D9DD7 /* ItemSourcesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemSourcesView.swift; sourceTree = "<group>"; };
 		1E3E3CDB37EF096A03DE7A42 /* TeleportButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeleportButton.swift; sourceTree = "<group>"; };
 		1F6C96468F2ADB5D81DFDE34 /* HealthCheckView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthCheckView.swift; sourceTree = "<group>"; };
 		21D3FB66DCF6E3558F5E4FEF /* Services.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Services.swift; sourceTree = "<group>"; };
@@ -133,6 +139,8 @@
 		AFB14EF2038996570EBCBFF6 /* GossipView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GossipView.swift; sourceTree = "<group>"; };
 		B023CDFB8C8380154496DC3F /* AzerothCoreBuilder.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AzerothCoreBuilder.entitlements; sourceTree = "<group>"; };
 		B6EF2D18750193CA432B2765 /* TrainerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainerView.swift; sourceTree = "<group>"; };
+		B97FF10D7910132301170376 /* SpellPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpellPicker.swift; sourceTree = "<group>"; };
+		BB0B4B38D6927297666D7927 /* EntityTooltips.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntityTooltips.swift; sourceTree = "<group>"; };
 		BFBCD6BC50DF6D054DF89255 /* FieldSpec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldSpec.swift; sourceTree = "<group>"; };
 		C0B73C05FE6A3C3F920D3872 /* M2Model.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = M2Model.swift; sourceTree = "<group>"; };
 		C3C0F49F3BA09E8A4E8E1066 /* AzerothCoreBuilderApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AzerothCoreBuilderApp.swift; sourceTree = "<group>"; };
@@ -165,6 +173,7 @@
 				396B284C7EDEB2B8A2F77B11 /* EntityWorkspace.swift */,
 				1F6C96468F2ADB5D81DFDE34 /* HealthCheckView.swift */,
 				3B119B4522E0096D5914A112 /* ListFilters.swift */,
+				0A3E2855FE3680600C1BA81F /* LootSimulator.swift */,
 				0769BEF558B51019E0D3478F /* MainView.swift */,
 				30FDFB15D39F54204196812B /* ModuleExportView.swift */,
 				C4678976E035856510D88C96 /* PathsView.swift */,
@@ -216,6 +225,7 @@
 			isa = PBXGroup;
 			children = (
 				AFB14EF2038996570EBCBFF6 /* GossipView.swift */,
+				1A6B2130FB056DD8177D9DD7 /* ItemSourcesView.swift */,
 				A810D1A0C43667953BE62988 /* PlacementView.swift */,
 				15EF027ED5B9533EC6E6DC39 /* PreviewPanel.swift */,
 				F90D8E17E750E53428868C37 /* QuestChainView.swift */,
@@ -300,12 +310,14 @@
 			isa = PBXGroup;
 			children = (
 				5993E17F027D9526255E22CD /* DisplayPicker.swift */,
+				BB0B4B38D6927297666D7927 /* EntityTooltips.swift */,
 				6CC1128AEC55CF42CEF7EBA2 /* FieldEditors.swift */,
 				0CE91A52CD64E6978FD293A8 /* ItemTooltip.swift */,
 				4323428C55BC5BEA20952A45 /* KeyedTablesEditor.swift */,
 				25FC9A91F0E799139E9524E9 /* MapViews.swift */,
 				3076FAEB62A9A3A87F23FCA2 /* ModelPreviewView.swift */,
 				175FA76A5DFDEC2B4EBE34F8 /* ModelScene.swift */,
+				B97FF10D7910132301170376 /* SpellPicker.swift */,
 				D5F9CEE26AB8EFC5238861BF /* SplitPane.swift */,
 				1E3E3CDB37EF096A03DE7A42 /* TeleportButton.swift */,
 				894CEC6DB01EB1589FF6DE70 /* Theme.swift */,
@@ -395,6 +407,7 @@
 				8248819F9A2F51F32DE5A46C /* DBCReader.swift in Sources */,
 				5A784F7111D85F726A222886 /* Definitions.swift in Sources */,
 				92602C0FB20ACDF94A2CC2B2 /* DisplayPicker.swift in Sources */,
+				5A8B2E3077EE93C6DECCF381 /* EntityTooltips.swift in Sources */,
 				23D16A4C4D613A672D918C41 /* EntityWorkspace.swift in Sources */,
 				430F020A97C9409A4A44FF1D /* FieldEditors.swift in Sources */,
 				95120D313BE0C95BBABF8B69 /* FieldSpec.swift in Sources */,
@@ -403,9 +416,11 @@
 				A621443AAC07D5A68E848323 /* GossipView.swift in Sources */,
 				D9C6A23D53F6F18FC02AFD73 /* HealthCheck.swift in Sources */,
 				A99A5BD05929475EC664FCC4 /* HealthCheckView.swift in Sources */,
+				EE24E81007110BBD5B5CE6B9 /* ItemSourcesView.swift in Sources */,
 				051727C8320EFA3A08804410 /* ItemTooltip.swift in Sources */,
 				6A715171E3F21972B7B19292 /* KeyedTablesEditor.swift in Sources */,
 				E002F647449CCA006D45C371 /* ListFilters.swift in Sources */,
+				A6B36FB003B382EF003851D0 /* LootSimulator.swift in Sources */,
 				92E55990C7D57991AE4C70A5 /* M2Animation.swift in Sources */,
 				4440B1905854FAC048F4275D /* M2Model.swift in Sources */,
 				539E35D4C2A1B35F26DAA463 /* MPQArchive.swift in Sources */,
@@ -434,6 +449,7 @@
 				EE46811972F756811FD188D7 /* SmartScriptView.swift in Sources */,
 				8D3A22504B5747BA683E90D4 /* SpawnsView.swift in Sources */,
 				880D7B4A8E6A0345C30826BD /* SpellBook.swift in Sources */,
+				5A8DF617581DFDECE728A7B4 /* SpellPicker.swift in Sources */,
 				BB19C0A3773DE2CF9D515D67 /* SpellsView.swift in Sources */,
 				9266664BFB4AE2F7A9CB617A /* SplitPane.swift in Sources */,
 				4B072924D9E2080BEA0C9638 /* StockDiffTab.swift in Sources */,

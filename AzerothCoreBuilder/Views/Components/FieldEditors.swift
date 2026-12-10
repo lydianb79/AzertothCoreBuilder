@@ -311,7 +311,7 @@ struct ReferenceField: View {
                     }
                 }
                 .buttonStyle(.plain)
-                .help("Open \(k.singular.lowercased()) \(id)")
+                .entityTooltip(k, id)
             }
             Spacer(minLength: 0)
             Button { showPicker = true } label: { Image(systemName: "magnifyingglass") }
@@ -333,8 +333,16 @@ struct DBCField: View {
     var compact = false
 
     var body: some View {
+        if lookup == .spell {
+            SpellField(value: $value, compact: compact)
+        } else {
+            plain
+        }
+    }
+
+    private var plain: some View {
         let id = value.int ?? 0
-        HStack(spacing: 6) {
+        return HStack(spacing: 6) {
             IntegerField(value: $value, width: compact ? 72 : 90)
             if id != 0 {
                 if lookup == .spell { SpellIconView(spellID: id) }
