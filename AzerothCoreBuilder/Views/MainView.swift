@@ -71,6 +71,9 @@ struct MainView: View {
                 if item == .changes, !app.journal.entries.isEmpty {
                     Text("\(app.journal.entries.count)").font(.caption).foregroundStyle(.secondary).monospacedDigit()
                 }
+                if item == .clientPatch, app.clientPatch.hasUnbuiltChanges {
+                    Circle().fill(.orange).frame(width: 7, height: 7).help("The patch has changes that aren't built yet")
+                }
             }
         } icon: {
             IconTile(symbol: item.icon, color: item.tint, size: 22)

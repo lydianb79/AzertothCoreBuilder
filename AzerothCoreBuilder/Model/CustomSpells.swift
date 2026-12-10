@@ -13,6 +13,9 @@ struct CustomSpell: Codable, Hashable, Identifiable {
     var customIcon: String = ""
     /// Spell.dbc field index → raw value
     var fields: [String: Int32] = [:]
+    /// Spellbook tab (SkillLineAbility): 777 mounts, 778 companions
+    var skillLine: Int? = nil
+    var skillAbilityID: Int? = nil
 
     func value(_ field: Int, base: Data) -> Int32 { fields[String(field)] ?? Int32(bitPattern: DBCWriter.u32(base, field)) }
     mutating func set(_ field: Int, _ v: Int32) { fields[String(field)] = v }

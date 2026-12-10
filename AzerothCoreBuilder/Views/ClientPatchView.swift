@@ -59,11 +59,62 @@ struct ClientPatchView: View {
                     }
                 }
                 buildButtons
+                versionSection
                 if let status { Text(status).font(.callout).foregroundStyle(Wow.cream).textSelection(.enabled) }
             }
             .padding(24)
             .frame(maxWidth: 760, alignment: .leading)
         }
+    }
+
+    private var versionSection: some View {
+        @Bindable var p = app.clientPatch
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("VERSIONS").font(Wow.font(11)).tracking(1.2).foregroundStyle(Wow.goldDim)
+                Spacer()
+                Button { exportNotes() } label: { Label("Players' Notes…", systemImage: "doc.text") }
+                    .buttonStyle(WowSecondaryButtonStyle()).controlSize(.small)
+                    .disabled((patch.project.history ?? []).isEmpty)
+                    .help("A \"what's new\" text for players, with every version")
+            }
+            if patch.hasUnbuiltChanges {
+                Label(patch.version == 0 ? "Not built yet — players don't have any of this." : "Changed since version \(patch.version) — players with the old patch won't see the new things until you build and share it again.",
+                      systemImage: "exclamationmark.arrow.circlepath")
+                    .font(.callout).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                Text("What's new in version \(patch.version + 1) (for players)").font(.caption).foregroundStyle(Wow.muted)
+                TextEditor(text: Binding(get: { p.project.draftNotes ?? "" }, set: { p.project.draftNotes = $0 }))
+                    .font(.body).frame(height: 70).scrollContentBackground(.hidden)
+                    .padding(4).background(RoundedRectangle(cornerRadius: 6).fill(.black.opacity(0.3)))
+                    .onDisappear { patch.save() }
+            } else if patch.version > 0 {
+                Label("Version \(patch.version) is up to date.", systemImage: "checkmark.seal.fill").font(.callout).foregroundStyle(.green)
+            }
+            ForEach((patch.project.history ?? []).reversed(), id: \.version) { v in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Version \(v.version) · \(v.date.formatted(date: .abbreviated, time: .shortened))").foregroundStyle(Wow.cream)
+                    if !v.notes.isEmpty { Text(v.notes).font(.callout).foregroundStyle(Wow.cream.opacity(0.85)) }
+                    Text(v.summary).font(.caption).foregroundStyle(Wow.muted)
+                }
+            }
+        }
+    }
+
+    private func exportNotes() {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "\(patch.project.patchName) - what's new.md"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do { try Data(patch.playerNotes.utf8).write(to: url, options: .atomic); status = "Saved \(url.lastPathComponent)." } catch { status = error.localizedDescription }
+    }
+
+    /// Builds the archive with a version info file, and records the version.
+    private func archive(_ b: ClientPatch.Built) async -> Data {
+        let changed = patch.hasUnbuiltChanges
+        var files = b.files
+        let info = patch.infoFile(nextVersion: changed ? patch.version + 1 : patch.version, notes: patch.project.draftNotes ?? "")
+        files.append((info.name, info.data))
+        let list = files
+        return await Task.detached { MPQWriter.archive(list) }.value
     }
 
     private func step(_ n: String, _ t: String) -> some View {
@@ -149,6 +200,9 @@ struct ClientPatchView: View {
                 Divider()
                 Button { selected = nil } label: { Label("Build & Install", systemImage: "shippingbox") }
                     .buttonStyle(WowSecondaryButtonStyle())
+                if patch.hasUnbuiltChanges {
+                    Label("Changes not built yet", systemImage: "exclamationmark.arrow.circlepath").font(.caption).foregroundStyle(.orange)
+                }
             }
             .padding(12)
         }
@@ -182,9 +236,10 @@ struct ClientPatchView: View {
         busy = true; defer { busy = false }
         guard let b = await built() else { return }
         let url = chain.folder.appendingPathComponent(patch.project.patchName)
-        let data = await Task.detached { MPQWriter.archive(b.files) }.value
+        let data = await archive(b)
         do {
             try data.write(to: url, options: .atomic)
+            patch.markBuilt(notes: patch.project.draftNotes ?? "")
             status = "Installed \(url.path) (\(ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file)), \(b.files.count) files)." + (b.notes.isEmpty ? "" : "\n" + b.notes.joined(separator: "\n")) + "\nRestart the game to see it."
             app.show(.success, "Patch installed — restart the game")
             if let path = app.clientFolderPath { app.loadClient(URL(fileURLWithPath: path)) }
@@ -200,9 +255,10 @@ struct ClientPatchView: View {
         panel.nameFieldStringValue = patch.project.patchName
         panel.message = "Players copy this file into World of Warcraft/Data"
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        let data = await Task.detached { MPQWriter.archive(b.files) }.value
+        let data = await archive(b)
         do {
             try data.write(to: url, options: .atomic)
+            patch.markBuilt(notes: patch.project.draftNotes ?? "")
             status = "Saved \(url.lastPathComponent) (\(ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file))). Players copy it into World of Warcraft/Data and restart the game." + (b.notes.isEmpty ? "" : "\n" + b.notes.joined(separator: "\n"))
         } catch { status = error.localizedDescription }
     }
@@ -438,7 +494,7 @@ private struct LookEditor: View {
 }
 
 /// Hue / saturation / brightness of a texture, with a live preview.
-private struct RecolorSheet: View {
+struct RecolorSheet: View {
     @Environment(\.dismiss) private var dismiss
     let original: CGImage?
     let apply: (CGImage) -> Void

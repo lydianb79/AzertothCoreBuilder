@@ -35,10 +35,22 @@ struct ClientPatchProject: Codable {
     var spells: [CustomSpell]? = nil
     /// Moved or new area triggers (AreaTrigger.dbc)
     var areaTriggers: [AreaTriggerDef]? = nil
+    /// New creature looks (CreatureDisplayInfo.dbc) and wizard-made mounts and pets
+    var creatureLooks: [CreatureLook]? = nil
+    var mounts: [CustomMount]? = nil
+    /// New achievements and titles
+    var achievements: [CustomAchievement]? = nil
+    var titles: [CustomTitle]? = nil
+    /// Released versions of the patch (newest last), and what the last build contained
+    var history: [PatchVersion]? = nil
+    var builtFingerprint: String? = nil
+    /// Notes for the next version, written before building
+    var draftNotes: String? = nil
 
     var isEmpty: Bool {
         icons.isEmpty && looks.isEmpty && (combos ?? []).isEmpty && (outfits ?? []).isEmpty && (itemSets ?? []).isEmpty && (spells ?? []).isEmpty
-            && (areaTriggers ?? []).isEmpty
+            && (areaTriggers ?? []).isEmpty && (creatureLooks ?? []).isEmpty
+            && (achievements ?? []).isEmpty && (titles ?? []).isEmpty
     }
 }
 
@@ -202,6 +214,15 @@ final class ClientPatch {
         if !project.looks.isEmpty { files.insert((dbcPath, table), at: 0) }
         buildCombos(chain: chain, into: &files, notes: &notes)
         if let (_, data) = itemSetTable(chain: chain) { files.append(("DBFilesClient\\ItemSet.dbc", data)) }
+        if let c = creatureDisplayTable(chain: chain) {
+            files.append(("DBFilesClient\\CreatureDisplayInfo.dbc", c.table.data()))
+            files.append(contentsOf: c.files)
+        }
+        let at = achievementTables(chain: chain)
+        if let a = at.achievements { files.append(("DBFilesClient\\Achievement.dbc", a.data())) }
+        if let c = at.criteria { files.append(("DBFilesClient\\Achievement_Criteria.dbc", c.data())) }
+        if let t = at.titles { files.append(("DBFilesClient\\CharTitles.dbc", t.data())) }
+        if let s = skillAbilityTable(chain: chain) { files.append(("DBFilesClient\\SkillLineAbility.dbc", s.data())) }
         if let at = areaTriggerTable(chain: chain) { files.append(("DBFilesClient\\AreaTrigger.dbc", at)) }
         if let t = spellTables(chain: chain) {
             files.append(("DBFilesClient\\Spell.dbc", t.spell.data()))
@@ -277,5 +298,70 @@ extension ClientPatch {
         var w = DBCWriter(f)
         for s in sets { let r = s.record(in: &w); w.put(r) }
         return (w, w.data())
+    }
+}
+
+
+struct PatchVersion: Codable, Hashable {
+    var version: Int
+    var date: Date
+    var summary: String
+    var notes: String
+}
+
+extension ClientPatch {
+    var version: Int { project.history?.last?.version ?? 0 }
+
+    /// Identifies the content (not the history), to tell whether a rebuild is needed.
+    var fingerprint: String {
+        var p = project
+        p.history = nil; p.builtFingerprint = nil; p.draftNotes = nil
+        let enc = JSONEncoder(); enc.outputFormatting = .sortedKeys
+        let data = (try? enc.encode(p)) ?? Data()
+        var h: UInt64 = 0xcbf29ce484222325
+        for b in data { h = (h ^ UInt64(b)) &* 0x100000001b3 }
+        return String(h, radix: 16)
+    }
+
+    var hasUnbuiltChanges: Bool { !project.isEmpty && project.builtFingerprint != fingerprint }
+
+    /// What the patch contains, in a line.
+    var contentSummary: String {
+        let p = project
+        let parts: [(Int, String)] = [(p.icons.count, "icon"), (p.looks.count, "item look"), ((p.spells ?? []).count, "spell"),
+                                      ((p.itemSets ?? []).count, "item set"), ((p.combos ?? []).count, "race/class combination"),
+                                      ((p.outfits ?? []).count, "start outfit"), ((p.areaTriggers ?? []).count, "area trigger"),
+                                      ((p.creatureLooks ?? []).count, "creature look"), ((p.mounts ?? []).count, "mount or pet"),
+                                      ((p.achievements ?? []).count, "achievement"), ((p.titles ?? []).count, "title")]
+        return parts.filter { $0.0 > 0 }.map { "\($0.0) \($0.1)\($0.0 == 1 ? "" : "s")" }.joined(separator: ", ")
+    }
+
+    /// After a successful build: a new version when the content changed.
+    func markBuilt(notes: String) {
+        let fp = fingerprint
+        guard project.builtFingerprint != fp else { return }
+        var h = project.history ?? []
+        h.append(PatchVersion(version: version + 1, date: Date(), summary: contentSummary, notes: notes))
+        project.history = h
+        project.builtFingerprint = fp
+        project.draftNotes = nil
+        save()
+    }
+
+    /// A small text file inside the patch: which version it is.
+    func infoFile(nextVersion: Int, notes: String) -> (name: String, data: Data) {
+        let text = "AzerothCore Builder client patch \(project.patchName)\nVersion \(nextVersion) · \(Date().formatted(date: .long, time: .omitted))\n\(contentSummary)\n\n\(notes)\n"
+        return ("ACB_PatchInfo.txt", Data(text.utf8))
+    }
+
+    /// "What's new" for players, newest first (Markdown).
+    var playerNotes: String {
+        var out = "# \(project.patchName) — what's new\n\nCopy **\(project.patchName)** into your `World of Warcraft/Data` folder (replace the old one) and restart the game.\n"
+        for v in (project.history ?? []).reversed() {
+            out += "\n## Version \(v.version) — \(v.date.formatted(date: .long, time: .omitted))\n"
+            if !v.notes.isEmpty { out += "\n\(v.notes)\n" }
+            out += "\n_Contains: \(v.summary)_\n"
+        }
+        return out
     }
 }
