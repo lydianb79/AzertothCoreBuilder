@@ -1,6 +1,6 @@
 # AzerothCore Builder
 
-A native macOS app for building content for **AzerothCore** (World of Warcraft 3.3.5a private servers): create, edit and place creatures, items, quests and game objects — with 3D previews, a 3D world view for placing spawns, SmartAI, dialogs, trainers, patrol paths and more. No more hand-written SQL.
+A native macOS app for building content for **AzerothCore** (World of Warcraft 3.3.5a private servers): create, edit and place creatures, items, quests and game objects — with 3D previews, a 3D world view for placing spawns, SmartAI, dialogs, conditions, spells, talents, professions, races & classes, and a builder for the client patch your players need for custom icons, looks and spells. No more hand-written SQL.
 
 ![Dashboard](docs/screenshots/dashboard.png)
 
@@ -15,7 +15,15 @@ A native macOS app for building content for **AzerothCore** (World of Warcraft 3
 | ![SmartAI](docs/screenshots/smartai.png) | ![Quest chain](docs/screenshots/quest-chain.png) |
 | **SmartAI editor** — rules as *When → Do → On*, every event, action and target, validation | **Quest chains** as a graph with givers and turn-ins |
 | ![World Check](docs/screenshots/world-check.png) | ![Model picker](docs/screenshots/model-picker.png) |
-| **World Check** — finds broken references, unreachable quests, stacked spawns and spawns under the ground, with one-click fixes | **Visual pickers** for creature, object and item looks |
+| **World Check** — finds broken references, unreachable quests, broken quest chains, unknown spells, stacked spawns and spawns under the ground, with one-click fixes | **Visual pickers** for creature, object and item looks |
+| ![Spells](docs/screenshots/spells.png) | ![Talents](docs/screenshots/talents.png) |
+| **Spells** — every spell from your client with its tooltip, effects and where it's used; edit the server tables (procs, scaling, linked spells …) or make **custom spells** | **Talent trees** of every class and hunter pet, like the in-game frame |
+| ![Skills & professions](docs/screenshots/skills.png) | ![Races & classes](docs/screenshots/races-classes.png) |
+| **Professions** — recipes with skill colours, reagents and trainers; edit trainer lists and create recipe items | **Races & classes** — start locations, outfits, action bars, stats, XP, and new race/class combinations |
+| ![Conditions](docs/screenshots/conditions.png) | ![Loot simulator](docs/screenshots/loot-simulator.png) |
+| **Conditions** in plain sentences ("The player has turned in …"), with OR alternatives and pickers | **Loot simulator** — real drop rates (shared loot included), setup warnings and target rates |
+| ![Quest map](docs/screenshots/quest-map.png) | ![Abilities](docs/screenshots/abilities.png) |
+| **Quest map** — givers, turn-ins, objectives, drop sources and quest areas | **Creature abilities** — what an NPC casts and when, with a combat timeline |
 
 ## Download & install
 
@@ -37,7 +45,7 @@ Point the app at your 3.3.5a client folder. It reads the game files directly (re
 
 ### Optional
 
-- **SOAP** (worldserver console) for live `.reload` after saving, the server console and the teleport button:
+- **SOAP** (worldserver console) for live `.reload` after saving, the server console, teleporting and **Test in Game** (mail an item to your character, go to a spawn or quest giver):
   ```
   SOAP.Enabled = 1
   SOAP.IP = "0.0.0.0"   # needed inside Docker
@@ -56,15 +64,36 @@ Point the app at your 3.3.5a client folder. It reads the game files directly (re
 - **Dialogs** (gossip menus, NPC texts) with an in-game style preview, and **trainers** (current trainer system).
 - **Quest Chain** tab: the chain as a graph; edit the current quest's links.
 - **Guided wizards** (the + button; Blank is ⌘N): NPCs by role, items by type/quality/item level (stats and prices worked out), quests with giver, objective and rewards.
-- **Undo / Redo** (⌘Z / ⇧⌘Z), **Bulk Edit** across filtered records, **quick search ⌘K**.
-- Saves run in one transaction with minimal `UPDATE`s; every save goes to the **Change Log** (exportable as SQL).
+- **Undo / Redo** (⌘Z / ⇧⌘Z), **Bulk Edit** across filtered records, **quick search ⌘K**, **Compare with…** (two records field by field).
+- Item references everywhere show the **icon, quality colour and in-game tooltip**; creatures and quests show tooltips too.
+- **Item Sources** tab: drops (also through shared loot), vendors, quests, containers, gathering, processing, fishing and recipes.
+- **Vendor** tab with gold prices and extended costs (honor, arena points, tokens) and a picker for them.
+- **Loot simulator** on every loot table, with warnings for groups over 100 % and items that can never drop, and a target-rate helper.
+- **Abilities** tab for creatures (SmartAI casts with a combat timeline), **Map** tab for quests, **Translations** tab (all `*_locale` tables, English side by side).
+- **Conditions** page and tab: every condition set as sentences, guided "only if…" shortcuts.
+- Saves run in one transaction with minimal `UPDATE`s; every save goes to the **Change Log** (exportable as SQL) and **can be undone later** — the log keeps the data as it was before.
 
 ### Browsing
 - Sort by any column; filters per type — creatures by **zone**, level, type, rank, role and script; items by quality, class, subclass, slot and levels; quests by zone, level, type and repeatability; objects by zone and type. Zones are computed from the client's terrain (AzerothCore leaves most spawns' zone empty).
 
+### Spells, skills, races & classes
+- **Spells** read from your client: search ~50,000 spells, tooltips with the real numbers, effects, ranks, trainers, items, creatures and quests using them, and the server-side tables (`spell_proc`, `spell_bonus_data`, `spell_linked_spell`, cooldown overrides, …).
+- **Custom spells**: copy any spell and change texts, icon, school, cast time, cooldown, range, duration, cost and effects with a live tooltip — saved to `spell_dbc` and the client patch. A spell picker with icons replaces raw spell IDs everywhere.
+- **Talents** of every class and pet family; **skills & professions** with recipes, trainers (edit what a trainer teaches) and recipe items.
+- **Races & classes**: which combinations the server and client allow, start location on the map, start outfit, action bars, starting skills and spells, base stats and XP tables — and **new race/class combinations** (like Orc Paladin) set up on the server and in the client patch.
+- **Item sets**: pieces and set bonuses, new sets included.
+
+### The client patch
+New icons, item looks, spells, item sets, start outfits and race/class combinations need files in the players' game client. The **Client Patch** page builds them into one `patch-X.MPQ`:
+- import your own images as icons; create item looks by recolouring or replacing the textures of an existing look, with a 3D preview rendered from the patch itself;
+- **Install in My Client** to try it, **Build Patch…** to share it (players copy it into `World of Warcraft/Data`);
+- existing custom patches are respected (their looks are kept; new IDs start above theirs).
+
+The app writes MPQ archives, DBC tables and BLP textures itself and checks them by reading them back.
+
 ### The world
 - **Spawns** on the zone minimap (drag to move), from `.gps` paste, teleport locations or your character's position.
-- **3D placement**: move a spawn or add several by clicking the ground or a building floor; facing, height nudges, holiday decorations optional. Heights match the server (median 0.08 yd under existing spawns).
+- **Placement**: pick the rough spot on the zone map, then the exact one in 3D — move a spawn or add several by clicking the ground or a building floor; fly around with **WASD** (R / F up and down, Shift faster); facing, height nudges, holiday decorations optional. Heights match the server (median 0.08 yd under existing spawns).
 - **Patrol paths** (`waypoint_data` and SmartAI escorts `waypoints`) in 2D or 3D.
 - **Teleport** one of your characters to a spawn or 3D spot (SOAP; works for offline characters too).
 
@@ -72,7 +101,8 @@ Point the app at your 3.3.5a client folder. It reads the game files directly (re
 - 3D creatures with all animations, NPC gear (weapons, helmets, shoulders, armor shapes), armor items on a mannequin (race/gender), game objects and buildings with their furniture. Tested against every display in the database.
 
 ### Safety & sharing
-- **World Check** with one-click fixes (SQL shown first).
+- **World Check** with one-click fixes (SQL shown first): broken references, empty shared loot, loot groups over 100 %, broken quest chains, missing quest givers, spells unknown to the client, conditions about missing quests or items, stacked spawns, spawns under the ground.
+- **Undo saved changes** from the Change Log, days later.
 - **Stock Diff**: builds a pristine copy of the world database from your `azerothcore-wotlk` source and shows what you changed, per field, with revert.
 - **Backups**: world / characters / accounts to `.sql`, restore with a safety backup first (verified: 2.9 million rows come back identical).
 - **Module Export**: turns your custom content into a drop-in AzerothCore module (`modules/mod-…/` with idempotent SQL and the required loader stub).
@@ -86,7 +116,7 @@ xcodebuild -project AzerothCoreBuilder.xcodeproj -scheme AzerothCoreBuilder -con
 open "build/DerivedData/Build/Products/Release/AzerothCore Builder.app"
 ```
 
-No third-party dependencies — the app includes its own MySQL protocol client and readers for the client's MPQ, DBC, BLP, M2, WMO and ADT files.
+No third-party dependencies — the app includes its own MySQL protocol client, readers for the client's MPQ, DBC, BLP, M2, WMO and ADT files, and writers for MPQ, DBC and BLP (client patches).
 
 ### Updating the SmartAI tables
 
