@@ -33,8 +33,13 @@ struct PlacementView: View {
     @State private var display: Int64 = 0
     /// Add mode: clicking the ground adds (true) or moves the selected one (false)
     @State private var addTool = true
-    /// Place on the flat zone map instead of in 3D (remembered)
-    @AppStorage("placement.view2D") private var view2D = false
+    /// Step 1 is the zone map (rough spot), step 2 the 3D world (exact spot)
+    @State private var view2D = true
+    /// The 3D world is only loaded once it is first shown
+    @State private var visited3D = false
+    /// Add mode: rough spot chosen on the map, where the 3D view opens
+    @State private var rough: SIMD3<Double>?
+    private static let roughID = UUID()
 
     init(request: PlacementRequest, apply: @escaping ([PlacedSpot]) -> Void) {
         self.request = request
@@ -50,10 +55,12 @@ struct PlacementView: View {
         VStack(spacing: 0) {
             header
             ZStack {
-                // The 3D world stays loaded underneath, so switching back is instant
-                World3DContainer(model: world, hint: request.mode == .add
-                    ? (addTool ? "Click to add a spawn  ·  click a ring to select it" : "Click to move the selected spawn") + "  ·  drag to orbit  ·  scroll to zoom  ·  ⌥-drag to pan"
-                    : "Click the ground or a floor to place  ·  drag to orbit  ·  scroll / pinch to zoom  ·  ⌥-drag to pan")
+                // Once loaded, the 3D world stays underneath, so switching back and forth is instant
+                if visited3D {
+                    World3DContainer(model: world, hint: (request.mode == .add
+                        ? (addTool ? "Click to add a spawn  ·  click a ring to select it" : "Click to move the selected spawn")
+                        : "Click the ground or a floor to place") + "  ·  WASD to move, R / F up and down, Shift faster  ·  drag to orbit  ·  scroll to zoom")
+                }
                 if view2D { map2D }
             }
             controls
@@ -73,31 +80,61 @@ struct PlacementView: View {
         }
     }
 
-    /// The zone map: drag a marker to move it, click empty ground to add (add mode) or move the selection.
-    /// Height is taken from the terrain at the new spot.
+    /// Step 1, the zone map: click where it should roughly go (move mode moves the spawn there; add mode marks
+    /// where to start), then refine in 3D. Height follows the terrain.
     private var map2D: some View {
-        VStack(spacing: 0) {
-            SpawnMapView(map: request.map,
-                         markers: world.markers.enumerated().map { i, m in
-                             .init(id: m.id, x: m.x, y: m.y, label: request.mode == .add ? "\(i + 1)" : request.title) },
-                         selection: Binding(get: { world.selected }, set: { world.selected = $0 }),
-                         onMove: { id, x, y in
-                             guard let i = world.markers.firstIndex(where: { $0.id == id }) else { return }
-                             world.markers[i].x = x; world.markers[i].y = y
-                             world.markers[i].z = PathCanvas.snappedZ(app: app, map: request.map, x: x, y: y, near: world.markers[i].z)
-                         },
-                         onEmptyClick: { x, y in
-                             let near = selectedIndex.map { world.markers[$0].z } ?? request.z
-                             groundClicked(x, y, PathCanvas.snappedZ(app: app, map: request.map, x: x, y: y, near: near))
-                         },
-                         home: (request.x, request.y))
-            Text(request.mode == .add
-                 ? (addTool ? "Click the map to add a spawn  ·  drag a marker to move it  ·  scroll / pinch to zoom" : "Click the map to move the selected spawn  ·  drag a marker to move it")
-                 : "Drag the marker or click the map to place  ·  height follows the terrain  ·  use 3D for buildings, caves and bridges")
-                .font(.caption).foregroundStyle(Wow.muted).padding(6)
+        var markers = world.markers.enumerated().map { i, m in
+            SpawnMapView.Marker(id: m.id, x: m.x, y: m.y, label: request.mode == .add ? "\(i + 1)" : request.title)
+        }
+        if request.mode == .add, let r = rough { markers.append(.init(id: Self.roughID, x: r.x, y: r.y, label: "Start here")) }
+        return VStack(spacing: 0) {
+            SpawnMapView(map: request.map, markers: markers,
+                         selection: Binding(get: { rough != nil && request.mode == .add && world.markers.isEmpty ? Self.roughID : world.selected },
+                                            set: { if $0 != Self.roughID { world.selected = $0 } }),
+                         onMove: { id, x, y in roughClick(id: id, x, y) },
+                         onEmptyClick: { x, y in roughClick(id: nil, x, y) },
+                         home: (request.x, request.y), span: 500)
+            HStack(spacing: 12) {
+                Text(request.mode == .add
+                     ? "Step 1: click the map where the new spawns should go, roughly. Then refine in 3D and click to add them there."
+                     : "Step 1: click the map (or drag the marker) where it should go, roughly. Then refine the exact spot in 3D.")
+                    .font(.caption).foregroundStyle(Wow.muted)
+                Spacer()
+                Button { show3D() } label: { Label("Refine in 3D", systemImage: "cube") }
+                    .buttonStyle(WowButtonStyle())
+                    .keyboardShortcut("3", modifiers: [.command])
+            }
+            .padding(.horizontal, 6).padding(.top, 8)
         }
         .padding(8)
         .background(WowBackground())
+    }
+
+    /// A click or drag on the map: sets the rough spot (add mode) or moves the spawn there (move mode).
+    private func roughClick(id: UUID?, _ x: Double, _ y: Double) {
+        if request.mode == .add && (id == nil || id == Self.roughID) {
+            let z = PathCanvas.snappedZ(app: app, map: request.map, x: x, y: y, near: rough?.z ?? request.z)
+            rough = SIMD3(x, y, z)
+            return
+        }
+        guard let i = id.flatMap({ id in world.markers.firstIndex { $0.id == id } }) ?? selectedIndex else { return }
+        world.markers[i].x = x; world.markers[i].y = y
+        world.markers[i].z = PathCanvas.snappedZ(app: app, map: request.map, x: x, y: y, near: world.markers[i].z)
+    }
+
+    /// Step 2: the 3D world around the rough spot (loaded there, or the camera moved there).
+    private func show3D() {
+        let target: SIMD3<Double> = selectedIndex.map { SIMD3(world.markers[$0].x, world.markers[$0].y, world.markers[$0].z) }
+            ?? rough ?? SIMD3(request.x, request.y, request.z)
+        if !visited3D {
+            world.center = target
+            visited3D = true
+        } else if hypot(target.x - world.center.x, target.y - world.center.y) > world.radius * 0.5 {
+            world.recenter(target.x, target.y, target.z)
+        } else {
+            world.focusOn?(target.x, target.y, target.z)
+        }
+        view2D = false
     }
 
     private func groundClicked(_ x: Double, _ y: Double, _ z: Double) {
@@ -120,12 +157,12 @@ struct PlacementView: View {
                 Text(app.dbcName(.map, request.map) ?? "Map \(request.map)").font(.caption).foregroundStyle(Wow.muted)
             }
             Spacer()
-            Picker("", selection: $view2D) {
-                Label("3D", systemImage: "cube").tag(false)
-                Label("2D Map", systemImage: "map").tag(true)
+            Picker("", selection: Binding(get: { view2D }, set: { if $0 { view2D = true } else { show3D() } })) {
+                Label("1 · Map", systemImage: "map").tag(true)
+                Label("2 · 3D", systemImage: "cube").tag(false)
             }
             .pickerStyle(.segmented).labelsHidden().fixedSize()
-            .help("Place in the 3D world, or on the flat zone map")
+            .help("Choose the rough spot on the map, then the exact spot in 3D")
             if !view2D { World3DLayerControls(model: world) }
         }
         .padding(12)
@@ -133,7 +170,7 @@ struct PlacementView: View {
 
     private var controls: some View {
         HStack(spacing: 16) {
-            if request.mode == .add {
+            if request.mode == .add && !view2D {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("CLICK TO").font(Wow.font(10)).tracking(1.2).foregroundStyle(Wow.goldDim)
                     Picker("", selection: $addTool) {
@@ -192,10 +229,10 @@ struct PlacementView: View {
                 TeleportButton(map: request.map, x: m.x, y: m.y, z: m.z, o: m.o)
             }
             Spacer()
-            Button("Focus") {
+            if !view2D { Button("Focus") {
                 if let i = selectedIndex { world.focusOn?(world.markers[i].x, world.markers[i].y, world.markers[i].z) }
                 else { world.focusOn?(world.center.x, world.center.y, world.center.z) }
-            }
+            } }
             Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
             Button(request.mode == .add ? "Add \(world.markers.count) Spawn\(world.markers.count == 1 ? "" : "s")" : "Apply Position") {
                 func r(_ v: Double) -> Double { (v * 1000).rounded() / 1000 }

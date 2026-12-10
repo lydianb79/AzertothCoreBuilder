@@ -203,6 +203,8 @@ struct SpawnMapView: View {
     var onEmptyClick: ((Double, Double) -> Void)? = nil
     /// Where to look when there are no markers yet
     var home: (x: Double, y: Double)? = nil
+    /// Yards across when the map first opens
+    var span: Double = 160
 
     @State private var viewport: MapViewport?
     @State private var dragging: UUID?
@@ -248,10 +250,10 @@ struct SpawnMapView: View {
 
     private func fit() -> MapViewport {
         if let s = markers.first(where: { $0.id == selection }) {
-            return MapViewport(centerX: s.x, centerY: s.y, span: 160)
+            return MapViewport(centerX: s.x, centerY: s.y, span: span)
         }
-        if markers.isEmpty, let home { return MapViewport(centerX: home.x, centerY: home.y, span: 160) }
-        return MapViewport.fit(markers.map { ($0.x, $0.y) }, minSpan: 160)
+        if markers.isEmpty, let home { return MapViewport(centerX: home.x, centerY: home.y, span: span) }
+        return MapViewport.fit(markers.map { ($0.x, $0.y) }, minSpan: span)
     }
 
     private func nearest(_ p: CGPoint, _ size: CGSize, _ vp: MapViewport) -> UUID? {

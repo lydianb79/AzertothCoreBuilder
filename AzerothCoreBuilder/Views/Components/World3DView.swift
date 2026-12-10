@@ -31,6 +31,8 @@ final class World3DModel {
     var connectPoints = false
     /// Spawn hidden from the surroundings (the one being moved)
     var exclude: (guid: Int64, kind: PlacementRequest.Kind)?
+    /// After the next load, point the camera at the new center instead of keeping where it was
+    @ObservationIgnored var refocusOnLoad = false
 
     @ObservationIgnored var onGround: ((Double, Double, Double) -> Void)?
     @ObservationIgnored var onMarker: ((UUID) -> Void)?
@@ -45,6 +47,7 @@ final class World3DModel {
     /// Reload the surroundings around a new point (after placing far from where it started).
     func recenter(_ x: Double, _ y: Double, _ z: Double) {
         center = SIMD3(x, y, z)
+        refocusOnLoad = true
         reloadToken += 1
     }
 
@@ -116,7 +119,7 @@ struct World3DView: NSViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(model: model) }
 
     func makeNSView(context: Context) -> SCNView {
-        let v = SCNView()
+        let v = FlySCNView()
         v.allowsCameraControl = true
         v.defaultCameraController.interactionMode = .orbitTurntable
         v.defaultCameraController.inertiaEnabled = true
@@ -227,7 +230,10 @@ struct World3DView: NSViewRepresentable {
             made = [:]; linesKey = "-"; linesNode = nil
             self.builder = builder
             updateOverlay()
-            if let keep, let cam = camera {
+            if model.refocusOnLoad {
+                model.refocusOnLoad = false
+                focus(model.center.x, model.center.y, model.center.z)
+            } else if let keep, let cam = camera {
                 SCNTransaction.lock()
                 cam.worldPosition = builder.scenePoint(x: keep.0.x, y: keep.0.y, z: keep.0.z)
                 cam.orientation = keep.1
@@ -551,4 +557,87 @@ enum WorldPrepareQueue {
 
     static func newTicket() -> Int { lock.lock(); defer { lock.unlock() }; latest += 1; return latest }
     static func isCurrent(_ t: Int) -> Bool { lock.lock(); defer { lock.unlock() }; return t == latest }
+}
+
+
+/// SCNView that also flies the camera with the keyboard: W/S forward and back, A/D sideways, R/F up and down,
+/// Shift for faster. The orbit point moves along, so dragging afterwards still orbits around what's in front.
+final class FlySCNView: SCNView {
+    private var held: Set<UInt16> = []
+    private var fast = false
+    private var timer: Timer?
+    private var lastTick = CACurrentMediaTime()
+    private static let keys: Set<UInt16> = [13, 0, 1, 2, 15, 3]   // W A S D R F
+
+    override var acceptsFirstResponder: Bool { true }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        // Keys work right away, without clicking into the view first
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let w = self.window, !(w.firstResponder is NSTextView) else { return }
+            w.makeFirstResponder(self)
+        }
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        window?.makeFirstResponder(self)
+        super.mouseDown(with: event)
+    }
+
+    override func keyDown(with event: NSEvent) {
+        guard Self.keys.contains(event.keyCode), event.modifierFlags.isDisjoint(with: [.command, .control, .option]) else {
+            super.keyDown(with: event); return
+        }
+        fast = event.modifierFlags.contains(.shift)
+        if held.insert(event.keyCode).inserted, timer == nil {
+            lastTick = CACurrentMediaTime()
+            let t = Timer(timeInterval: 1.0 / 60, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.tick() } }
+            RunLoop.main.add(t, forMode: .common)
+            timer = t
+        }
+    }
+
+    override func keyUp(with event: NSEvent) {
+        guard held.remove(event.keyCode) != nil else { super.keyUp(with: event); return }
+        if held.isEmpty { stop() }
+    }
+
+    override func flagsChanged(with event: NSEvent) {
+        fast = event.modifierFlags.contains(.shift)
+        super.flagsChanged(with: event)
+    }
+
+    override func resignFirstResponder() -> Bool { stop(); return super.resignFirstResponder() }
+
+    private func stop() { held.removeAll(); timer?.invalidate(); timer = nil }
+
+    private func tick() {
+        guard let cam = pointOfView, !held.isEmpty else { stop(); return }
+        let now = CACurrentMediaTime()
+        let dt = min(0.05, now - lastTick); lastTick = now
+        // Ground directions from where the camera looks (scene up is +Y)
+        let m = cam.presentation.worldTransform
+        var fwd = SIMD3<Double>(-Double(m.m31), 0, -Double(m.m33))
+        if simd_length(fwd) < 1e-4 { fwd = SIMD3(-Double(m.m21), 0, -Double(m.m23)) }   // looking straight down
+        fwd = simd_normalize(fwd)
+        let right = SIMD3<Double>(-fwd.z, 0, fwd.x)
+        var dir = SIMD3<Double>(0, 0, 0)
+        if held.contains(13) { dir += fwd }
+        if held.contains(1) { dir -= fwd }
+        if held.contains(2) { dir += right }
+        if held.contains(0) { dir -= right }
+        if held.contains(15) { dir.y += 1 }
+        if held.contains(3) { dir.y -= 1 }
+        guard simd_length(dir) > 0 else { return }
+        let speed = fast ? 60.0 : 18.0   // yards per second
+        let d = simd_normalize(dir) * speed * dt
+        let delta = SCNVector3(CGFloat(d.x), CGFloat(d.y), CGFloat(d.z))
+        SCNTransaction.lock()
+        let p = cam.worldPosition
+        cam.worldPosition = SCNVector3(p.x + delta.x, p.y + delta.y, p.z + delta.z)
+        let t = defaultCameraController.target
+        defaultCameraController.target = SCNVector3(t.x + delta.x, t.y + delta.y, t.z + delta.z)
+        SCNTransaction.unlock()
+    }
 }
