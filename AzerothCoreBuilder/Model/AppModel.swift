@@ -51,7 +51,7 @@ enum SidebarItem: Hashable, Identifiable {
         case .backups: return "externaldrive.fill"
         case .spells: return "wand.and.stars"
         case .talents: return "point.3.connected.trianglepath.dotted"
-        case .skills: return "hammer.fill"
+        case .skills: return "hammer.circle.fill"
         }
     }
     var tint: Color {

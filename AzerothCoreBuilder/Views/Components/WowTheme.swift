@@ -93,7 +93,7 @@ enum Wow {
         "stethoscope": "Spell_Holy_Restoration",
         "wand.and.stars": "Spell_Holy_MagicalSentry",
         "point.3.connected.trianglepath.dotted": "Ability_Marksmanship",
-        "hammer.fill": "Trade_BlackSmithing",
+        "hammer.circle.fill": "Trade_BlackSmithing",
         "externaldrive.fill": "INV_Misc_Bag_10",
         "rectangle.and.pencil.and.ellipsis": "INV_Inscription_Scroll",
         "arrow.triangle.2.circlepath": "Spell_Holy_BorrowedTime",

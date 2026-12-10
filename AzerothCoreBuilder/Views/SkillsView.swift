@@ -22,7 +22,7 @@ private struct SkillsBrowser: View {
             if book.skills[selected] != nil {
                 SkillDetailView(book: book, skillID: selected).id(selected)
             } else {
-                ContentUnavailableView("Choose a skill", systemImage: "hammer.fill")
+                ContentUnavailableView("Choose a skill", systemImage: "hammer.circle.fill")
             }
         } side: {
             ScrollView {
