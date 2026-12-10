@@ -143,7 +143,7 @@ enum SmartMeta {
         1: ("Say Text (creature_text)", "Talk", [p("Text Group", .integer, "GroupID in creature_text — see the Texts tab"), p("Duration", ms, "Delay before the Text Finished event"), p("Use Invoker", .bool), p("Use Talk Target", .bool)]),
         2: ("Set Faction", "Unit", [p("Faction Template (0 = default)", .dbc(.factionTemplate))]),
         3: ("Morph", "Unit", [p("Into Creature", creature), p("Or Model ID")]),
-        4: ("Play Sound", "Talk", [p("Sound ID"), p("Only Self", .bool), p("Distance")]),
+        4: ("Play Sound", "Talk", [p("Sound", .sound), p("Only Self", .bool), p("Distance")]),
         5: ("Play Emote", "Talk", [p("Emote ID")]),
         6: ("Fail Quest", "Quests", [p("Quest", quest)]),
         7: ("Offer Quest", "Quests", [p("Quest", quest), p("Add Directly", .bool)]),

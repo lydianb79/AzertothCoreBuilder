@@ -16,6 +16,7 @@ struct FieldControl: View {
         case .multiline: MultilineField(text: textBinding)
         case .integer: IntegerField(value: $value, range: column?.integerRange)
         case .display(let catalog): DisplayField(catalog: catalog, value: $value, compact: compact)
+        case .sound: SoundField(value: $value, compact: compact)
         case .decimal: DecimalField(value: $value)
         case .bool:
             Toggle("", isOn: Binding(get: { (value.int ?? 0) != 0 }, set: { value = .integer($0 ? 1 : 0) }))

@@ -41,6 +41,11 @@ struct ClientPatchProject: Codable {
     /// New achievements and titles
     var achievements: [CustomAchievement]? = nil
     var titles: [CustomTitle]? = nil
+    /// New flight points and routes
+    var taxiNodes: [TaxiNodeDef]? = nil
+    var taxiPaths: [TaxiPathDef]? = nil
+    /// New factions
+    var factions: [CustomFaction]? = nil
     /// Released versions of the patch (newest last), and what the last build contained
     var history: [PatchVersion]? = nil
     var builtFingerprint: String? = nil
@@ -50,7 +55,8 @@ struct ClientPatchProject: Codable {
     var isEmpty: Bool {
         icons.isEmpty && looks.isEmpty && (combos ?? []).isEmpty && (outfits ?? []).isEmpty && (itemSets ?? []).isEmpty && (spells ?? []).isEmpty
             && (areaTriggers ?? []).isEmpty && (creatureLooks ?? []).isEmpty
-            && (achievements ?? []).isEmpty && (titles ?? []).isEmpty
+            && (achievements ?? []).isEmpty && (titles ?? []).isEmpty && (taxiNodes ?? []).isEmpty && (taxiPaths ?? []).isEmpty
+            && (factions ?? []).isEmpty
     }
 }
 
@@ -222,6 +228,13 @@ final class ClientPatch {
         if let a = at.achievements { files.append(("DBFilesClient\\Achievement.dbc", a.data())) }
         if let c = at.criteria { files.append(("DBFilesClient\\Achievement_Criteria.dbc", c.data())) }
         if let t = at.titles { files.append(("DBFilesClient\\CharTitles.dbc", t.data())) }
+        let ft = factionTables(chain: chain)
+        if let f = ft.factions { files.append(("DBFilesClient\\Faction.dbc", f.data())) }
+        if let t = ft.templates { files.append(("DBFilesClient\\FactionTemplate.dbc", t.data())) }
+        let tx = taxiTables(chain: chain)
+        if let n = tx.nodes { files.append(("DBFilesClient\\TaxiNodes.dbc", n.data())) }
+        if let p = tx.paths { files.append(("DBFilesClient\\TaxiPath.dbc", p.data())) }
+        if let p = tx.pathNodes { files.append(("DBFilesClient\\TaxiPathNode.dbc", p.data())) }
         if let s = skillAbilityTable(chain: chain) { files.append(("DBFilesClient\\SkillLineAbility.dbc", s.data())) }
         if let at = areaTriggerTable(chain: chain) { files.append(("DBFilesClient\\AreaTrigger.dbc", at)) }
         if let t = spellTables(chain: chain) {
@@ -332,7 +345,9 @@ extension ClientPatch {
                                       ((p.itemSets ?? []).count, "item set"), ((p.combos ?? []).count, "race/class combination"),
                                       ((p.outfits ?? []).count, "start outfit"), ((p.areaTriggers ?? []).count, "area trigger"),
                                       ((p.creatureLooks ?? []).count, "creature look"), ((p.mounts ?? []).count, "mount or pet"),
-                                      ((p.achievements ?? []).count, "achievement"), ((p.titles ?? []).count, "title")]
+                                      ((p.achievements ?? []).count, "achievement"), ((p.titles ?? []).count, "title"),
+                                      ((p.taxiNodes ?? []).count, "flight point"), ((p.taxiPaths ?? []).count, "flight route"),
+                                      ((p.factions ?? []).count, "faction")]
         return parts.filter { $0.0 > 0 }.map { "\($0.0) \($0.1)\($0.0 == 1 ? "" : "s")" }.joined(separator: ", ")
     }
 

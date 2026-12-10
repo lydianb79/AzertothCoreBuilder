@@ -15,6 +15,8 @@ struct MainView: View {
                     row(.itemSets)
                     row(.mounts)
                     row(.achievements)
+                    row(.factions)
+                    row(.sounds)
                 } header: { sectionHeader("Content") }
                 Section {
                     row(.spells)
@@ -28,10 +30,13 @@ struct MainView: View {
                     row(.areaTriggers)
                     row(.instances)
                     row(.events)
+                    row(.flightPaths)
+                    row(.questPlanner)
                 } header: { sectionHeader("World") }
                 Section {
                     row(.liveServer)
                     row(.characters)
+                    row(.serverLog)
                 } header: { sectionHeader("Server") }
                 Section {
                     row(.textSearch)
@@ -131,6 +136,11 @@ struct MainView: View {
         case .mounts: MountsView()
         case .achievements: AchievementsView()
         case .project: ProjectView()
+        case .serverLog: ServerLogView()
+        case .flightPaths: FlightPathsView()
+        case .factions: FactionsView()
+        case .sounds: SoundsView()
+        case .questPlanner: QuestPlannerView()
         }
     }
 }

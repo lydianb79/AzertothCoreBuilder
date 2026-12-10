@@ -83,6 +83,8 @@ enum FieldKind: Sendable {
     case seconds
     /// A display ID with a visual picker (3D thumbnails / item icons)
     case display(DisplayCatalog)
+    /// A SoundEntries ID with play button and picker
+    case sound
 }
 
 enum DisplayCatalog: Sendable { case creature, gameObject, item }

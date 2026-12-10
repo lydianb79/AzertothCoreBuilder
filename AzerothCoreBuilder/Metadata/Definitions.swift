@@ -148,7 +148,7 @@ enum Definitions {
                             FieldSpec("Type", "Type", .enumeration(EnumDef([(12, "Say"), (14, "Yell"), (16, "Emote"), (41, "Boss Emote"), (15, "Whisper"), (42, "Boss Whisper")]))),
                             FieldSpec("Probability", "Chance %", .decimal),
                             FieldSpec("Emote", "Emote", .integer),
-                            FieldSpec("Sound", "Sound", .integer),
+                            FieldSpec("Sound", "Sound", .sound),
                         ],
                         help: "Lines used by the SmartAI \"Say Text\" action. Rows in the same group are picked at random.",
                         reloadCommand: "reload creature_text", orderBy: "GroupID, ID"),

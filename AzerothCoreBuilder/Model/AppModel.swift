@@ -29,6 +29,11 @@ enum SidebarItem: Hashable, Identifiable {
     case mounts
     case achievements
     case project
+    case serverLog
+    case flightPaths
+    case factions
+    case sounds
+    case questPlanner
     var id: Self { self }
 
     var title: String {
@@ -60,6 +65,11 @@ enum SidebarItem: Hashable, Identifiable {
         case .mounts: return "Mounts & Pets"
         case .achievements: return "Achievements"
         case .project: return "Project"
+        case .serverLog: return "Server Log"
+        case .flightPaths: return "Flight Paths"
+        case .factions: return "Factions"
+        case .sounds: return "Sounds"
+        case .questPlanner: return "Questline Planner"
         }
     }
     var icon: String {
@@ -91,6 +101,11 @@ enum SidebarItem: Hashable, Identifiable {
         case .mounts: return "hare.fill"
         case .achievements: return "trophy.fill"
         case .project: return "folder.fill.badge.gearshape"
+        case .serverLog: return "doc.text.magnifyingglass"
+        case .flightPaths: return "bird.fill"
+        case .factions: return "flag.2.crossed.fill"
+        case .sounds: return "speaker.wave.2.fill"
+        case .questPlanner: return "map.fill"
         }
     }
     var tint: Color {
@@ -122,6 +137,11 @@ enum SidebarItem: Hashable, Identifiable {
         case .mounts: return .brown
         case .achievements: return .yellow
         case .project: return .teal
+        case .serverLog: return .red
+        case .flightPaths: return .cyan
+        case .factions: return .indigo
+        case .sounds: return .purple
+        case .questPlanner: return .yellow
         }
     }
 }
